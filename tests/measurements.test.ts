@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {project,merge,compatibility,review,empty,request,patch} from "../src/lib/measurements";
+import {applyEdit,project,merge,compatibility,review,empty,request,patch} from "../src/lib/measurements";
 import {handle,body} from "../src/lib/http";
 import {validAudio,wav} from "../src/lib/audio";
 
@@ -7,6 +7,13 @@ const first=merge(empty,{material:"plywood",thicknessMm:18,unit:"inch",requiredP
  {index:0,length:45,width:22,quantity:4},{index:1,length:22,width:22,quantity:2}
 ],availableOffcuts:[{index:0,length:48,width:24,quantity:1,thicknessMm:18}]});
 describe("requirements",()=>{
+ it("protects the order when extraction repeats the corrected offcut thickness at the root",()=>{
+   const input={previous:first,text:"Arre purana wala 18 mm nahi, 12 mm ka hai."};
+   const result=applyEdit(input,{thicknessMm:12,availableOffcuts:[{index:0,thicknessMm:12}]});
+   expect(result.thicknessMm).toBe(18);
+   expect(result.requiredPieces).toEqual(first.requiredPieces);
+   expect(compatibility(result,result.availableOffcuts[0])).toContain("12 mm");
+ });
  it("accepts complete lists",()=>{
   expect(project.parse(first)).toEqual(first);
   expect(review(first,"complete").requiresClarification).toBe(false);

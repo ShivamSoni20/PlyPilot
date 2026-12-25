@@ -15,6 +15,22 @@ export type Project = z.infer<typeof project>;
 export const empty:Project = {material:null,thicknessMm:null,unit:null,requiredPieces:[],availableOffcuts:[]};
 export const request = z.strictObject({text:z.string().trim().min(1).max(3000),previous:project.optional()});
 export type Input = z.infer<typeof request>;
+// A thickness-only correction to existing stock must never resize the order.
+export function applyEdit(input:Input,raw:unknown){
+  const previous=input.previous??empty;
+  const next=merge(previous,raw);
+  const stock=/\b(old|offcuts?|scrap|leftover|purana|purane|bacha|bache)\b|पुरान|बचा/i;
+  const sizes=[...input.text.matchAll(/(\d+(?:\.\d+)?)\s*(?:mm\b|मिमी)/gi)];
+  if(previous.availableOffcuts.length===1 && stock.test(input.text) && sizes.length &&
+    !/\b(by|pieces?|required|new|naya|naye)\b|[×x]|टुकड़|नया/i.test(input.text) &&
+    /\b(nahi|nahin|actually|instead|correction|galti|wrong)\b|नहीं/i.test(input.text)){
+    const thicknessMm=next.availableOffcuts[0]?.thicknessMm;
+    if(!thicknessMm || !sizes.some(match=>Number(match[1])===thicknessMm))
+      throw new Error("Unconfirmed thickness");
+    return merge(previous,{availableOffcuts:[{index:0,thicknessMm}]});
+  }
+  return next;
+}
 export const patch = z.strictObject({
   material:material.optional(), thicknessMm:dimension.optional(),unit:unit.optional(),
   requiredPieces:z.array(piece.partial().extend({index:z.int().nonnegative()})).max(40).optional(),
