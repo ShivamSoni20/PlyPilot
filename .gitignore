@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.venv/
+.sarvam-docs/
+__pycache__/
+node_modules/
+.next/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+*.log
+.codex/
+.agents/
+*.pem

@@ -1,0 +1,56 @@
+@import "tailwindcss";
+:root{--green:#134f40;--line:#dadcd2;--muted:#636d66}
+body{background:#f6f5ef;color:#192e27;font:15px Arial,sans-serif}
+.wrap{width:min(1140px,92%);margin:auto}
+header{background:#fffefa;border-bottom:1px solid var(--line)}
+header .wrap{height:76px}
+.brand,.language,h2,button,.summary p{display:flex;align-items:center;gap:9px}
+.brand{font-size:25px;letter-spacing:-1px;font-weight:750;color:var(--green)}
+.brand svg{height:36px;width:36px;fill:#f1b371}
+.language,button,fieldset select,input,textarea{border:1px solid #d5dad2;border-radius:8px;background:white}
+.language,button{padding:10px 14px;font-size:14px;font-weight:600;justify-content:center}
+button,select,summary{cursor:pointer}
+button:hover{background:#eef3ed}
+button:disabled{cursor:default;opacity:.68}
+.heading{margin:38px 0 24px}
+h1{font-size:clamp(26px,4vw,38px);letter-spacing:-1.5px;font-weight:650}
+h2{font-size:20px;font-weight:650;letter-spacing:-.55px}
+h2 svg{color:var(--green);width:21px}
+.link{background:transparent;border:0;color:var(--green);padding:7px 2px;font-size:14px}
+.request .link{color:#a74c18}
+.card,.drawing{border-radius:16px;overflow:hidden}
+.card{background:white;border:1px solid var(--line);padding:26px;box-shadow:0 2px 3px #3331}
+.request{display:flex;flex-direction:column;gap:18px}
+textarea{resize:vertical;padding:17px;min-height:156px;flex:1;background:#fafaf7;line-height:1.65;font-size:17px}
+textarea::placeholder{color:#747c76}
+small,.empty,details{font-size:13px;color:var(--muted)}
+.record{background:#fff1e1;color:#994415;border-color:#f5d2af}
+.primary{background:var(--green);color:white;padding:16px;font-size:16px;margin-top:4px}
+.primary:hover{background:#103e33}
+.primary:disabled{opacity:1}
+.drawing{background-color:#103f35;background-image:linear-gradient(#b3d5bd10 1px,transparent 1px),linear-gradient(90deg,#b3d5bd10 1px,transparent 1px);background-size:23px 23px;color:#fffdf5;padding:26px;display:flex;flex-direction:column}
+.drawing small{border:1px solid #ffffff47;padding:5px 10px;border-radius:6px;color:#e1e8df}
+.board{width:100%;height:268px;margin:auto}
+.drawing p{text-align:center;color:#c5d6cc;font-size:14px}
+.parts{display:grid;grid-template-columns:repeat(2,1fr);max-height:290px;overflow:auto;text-align:center;font:13px monospace;margin:auto 0}
+.summary,.list{margin-top:20px}
+.summary label{flex:1;font-size:14px;min-width:110px}
+input,fieldset select{width:100%;padding:8px;color:#20362e;margin-top:5px}
+.summary p,[role=alert],details{margin-top:14px;font-size:14px;line-height:1.6}
+.count{font:14px monospace;background:#eef1eb;border-radius:6px;padding:3px 8px}
+.scroll{overflow:auto}
+table{width:100%;text-align:left;margin-top:18px;white-space:nowrap}
+th{background:#f5f6f1;font-size:12px;color:#626962;letter-spacing:.5px;text-transform:uppercase}
+th,td{padding:12px;border-bottom:1px solid #eaebe5}
+td input{min-width:68px;margin:0}
+td:last-child{width:35px}
+.empty{padding:28px 0 6px;text-align:center}
+.ok{color:#197548}.warn{color:#ab4419}
+main{padding-bottom:64px}
+@media(max-width:680px){
+header .wrap{height:64px}.brand{font-size:22px}.language,button{padding:9px;font-size:13px}
+.heading{margin:24px 0 16px}.heading .link{font-size:12px}
+.card,.drawing{padding:16px}h2{font-size:17px;gap:6px}.link{font-size:13px}
+.board{height:210px}th,td{padding:7px 4px}td input{min-width:48px;padding:6px}
+textarea{min-height:144px}.request{gap:14px}
+}
