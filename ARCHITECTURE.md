@@ -8,8 +8,28 @@ The App Router page owns a single in-memory cutting list. Manual edits and model
 2. POST /api/extract accepts JSON with text and optional previous project data. The server validates both. It sends the request to Sarvam 105B and Prism concurrently. POST /api/classify also exposes the same classification for independent clients.
 3. Chat returns a JSON edit with zero-based row indexes. A new index must be the next position. Zod rejects unexpected fields, invalid units, nonpositive dimensions and fractional counts. The merge copies the previous project, applies the edit, and validates the whole result before the browser replaces its state. An unsuccessful request leaves the previous data available.
 4. Prism selects complete, missing, ambiguous, correction or incompatible. A missing or ambiguous decision asks for clarification. Correction uses the previous rows as context. Incompatible prompts the user to check stock. A complete decision still passes through local checks. Missing values use null.
-5. Material comparisons ignore case. An offcut with a different material or thickness is flagged. Omitted offcut material inherits the project material. An explicit unknown requires review. Compatibility covers material and thickness only. Size fit, grain, saw kerf and sheet placement are future work.
+5. Material comparisons ignore case. An offcut with a different material or thickness is flagged. Omitted offcut material inherits the project material. An explicit unknown requires review. The planner checks size, rotation and cut spacing when placing each piece.
 
 ## Boundaries
 
-The SDK client and API key stay in server modules. Timeouts and provider errors become short messages without upstream bodies. The app writes no audio or transcripts to disk. Sarvam processes submitted data. The illustration in the initial view is a drawing. Once dimensions exist, SVG rectangles use a separate scale for each piece. No packing or cost computation occurs.
+The SDK client and API key stay in server modules. Timeouts and provider errors become short messages without upstream bodies. The app writes no audio or transcripts to disk. Sarvam processes submitted data. The initial preview scales individual pieces separately. The confirmed layout uses a common scale for the boards.
+
+## Checkpoint 2 · Local planning
+
+React stores the strict Checkpoint 1 measurements and sheet settings separately. Successful extraction, manual edits, reset and settings changes clear the current plan. Failed API requests retain the previous project. Confirming a job runs pure TypeScript in the browser. The local example and calculator need no network access.
+
+### Input and arithmetic
+
+The input module validates the project before expanding row quantities into stable row and copy IDs. Jobs support up to 200 pieces and 100 offcuts, with at most 40 rows per list. Lengths are rounded to integer micrometres. Maximum dimension and kerf are 100,000 in their input units. The conversion factors in micrometres are 25,400 per inch, 304,800 per foot, 10,000 per centimetre and 1,000 per millimetre. Shared units follow the job and explicit offcut units take precedence. The thickness and blade stay in mm.
+
+An offcut without a material inherits the job material. An explicit unknown, a material or thickness mismatch and incomplete measurements each exclude that row with a reason. Sheet price is optional, capped at ₹1 billion and represented in integer paise. A blank price suppresses money totals. Zero means free.
+
+### Candidate selection
+
+Sort by longest edge or area, then test each guillotine split direction, optionally rotating pieces. Place each item into a fitting free rectangle. A split removes one blade width between the piece and the adjacent free rectangle. There is no outer margin. The offcut runs also try small pieces first. Emit a new board only when needed. Each physical offcut has its own finite set of remaining rectangles.
+
+Compare four new-only runs with six stock-aware runs when stock exists. Rank by unplaced count, sheets purchased, fewer offcuts consumed, more pieces placed on those offcuts and board identifiers. Stable input order breaks remaining ties. The new-only layout remains eligible when reuse brings no advantage.
+
+The independent verifier matches IDs against the original inventory, confirms dimensions, permitted orientations and bounds and checks every pair on each board for kerf separation. BigInt area sums include full used board area. Remaining area includes blade loss. Utilization divides placed area by total opened area. Incomplete layouts show unplaced IDs and suppress final currency figures. A missing baseline disables the savings comparison.
+
+The heuristic can miss feasible packings. Its free-space search and independent pair checks are bounded by the small browser inventory limits.

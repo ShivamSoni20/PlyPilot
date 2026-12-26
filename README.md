@@ -1,12 +1,28 @@
 # PlyPilot
 
-**Voice-first plywood measurement capture for Indian workshops**
+**Voice and manual plywood purchase planning for Indian workshops**
 
 Shivam Soni · Sarvam AI Year-End Hackathon 2026 · Save More Money
 
 A carpenter may describe several sizes in Hinglish, count pieces in Hindi and remember an old sheet halfway through the conversation. A single thickness correction can make that sheet unsuitable. PlyPilot turns the conversation into a cutting list and flags those conflicts before anyone starts cutting.
 
-## Checkpoint 1
+## Checkpoint 2 · Plan a purchase
+
+Run `npm ci --legacy-peer-deps` and `npm run dev`. Open http://localhost:3000. The local planner works without an API key. Voice and AI extraction use the server key described below.
+
+1. Choose **Load local example** or add pieces manually and fill out material, thickness and unit.
+2. Check the sheet size, blade kerf and price. Allow rotation only if grain direction permits. Click **Confirm & plan cuts**.
+3. In the example, add the 48 × 24 inch offcut and plan again. Compare the new sheet count with the new-only estimate. Edit the offcut thickness to 12 mm and recalculate.
+
+| Example stock | Sheets to buy | Spend | Estimated spend avoided |
+| --- | ---: | ---: | ---: |
+| No offcut | 2 | ₹4,800 | ₹0 |
+| One matching 18 mm offcut | 1 | ₹2,400 | ₹2,400 |
+| Same offcut at 12 mm | 2 | ₹4,800 | ₹0 |
+
+Each P label identifies a piece row and copy. S labels identify new sheets and O labels identify offcut rows and copies. Click a piece or row to highlight all its copies. Print the confirmed result from the estimate. Any edit invalidates the previous plan. See [product requirements](docs/PRD.md) and [checkpoint evidence](docs/CHECKPOINT-2.md).
+
+## Checkpoint 1 · Capture
 
 Record a short request, upload audio or type it. Choose Hinglish, Hindi or English for speech. Review the transcript and extract the measurements. Edit the tables directly or submit another instruction against the current list. The preview shows individual rectangles. Reset clears the current session.
 
@@ -59,8 +75,8 @@ Vitest runs isolated fixtures without a key. For live checks use the examples ab
 
 ## Limits and next checkpoints
 
-The list lives in the current tab. Each table supports 40 rows. Dimensions use one shared unit unless an offcut specifies its own. Changing the unit selector relabels values. Material compatibility checks thickness and material only. Confirm that a piece physically fits before cutting.
+The current tab holds one material and thickness, up to 40 rows per table, 200 pieces and 100 physical offcuts. Display unit changes convert sizes. Settings and layouts stay in the browser. A deterministic heuristic estimates purchases and may miss a better arrangement. Review stock and grain, verify dimensions and account for edge trim before cutting.
 
-Future work includes sheet layout, blade allowance, offcut allocation, material costing and printable plans. This checkpoint has no optimizer, savings estimates, database or account system. The server routes use a shared API key and are intended for local hackathon use.
+Future checkpoints cover correction history, multilingual readback, workshop feedback and deployment. The server routes use a shared API key for local hackathon use.
 
 [Official documentation](https://docs.sarvam.ai/) · [Speech](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/overview) · [Chat](https://docs.sarvam.ai/api/token-factory/chat-completions) · [Decisions](https://docs.sarvam.ai/api/token-factory/decisions-api)

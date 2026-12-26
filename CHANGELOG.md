@@ -8,3 +8,9 @@
 - Added local validation and failure handling tests.
 
 Cut optimization and costing are planned for later checkpoints.
+## Checkpoint 2
+
+- Added local sheet planning, optional rotation, blade allowance, offcut reuse and a new-only cost comparison.
+- Added common-scale SVG drawings, row selection, print estimates and three local example states.
+- Converted display units physically and invalidated layouts after edits.
+- Added speech timeout recovery, blank transcript handling and regression tests.
