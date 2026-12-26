@@ -1,14 +1,49 @@
 import type { Item, Job } from "./input";
 
-export type Placement = Item & { x: number; y: number; rotated: boolean };
+export type Cut = { axis: "x" | "y"; at: number };
+export type Placement = Item & {
+  x: number;
+  y: number;
+  rotated: boolean;
+  cuts: Cut[];
+};
 export type Board = Item & { placements: Placement[] };
-export type Layout = { boards: Board[]; unplaced: Item[] };
+export type Layout = {
+  boards: Board[];
+  unplaced: (Item & { reason: string })[];
+};
 
 function check(ok: boolean) {
   if (!ok)
     throw Error(
       "Layout validation failed. Review the measurements and try again.",
     );
+}
+
+// Each placement takes the near corner of one remaining rectangle.
+// Replay full-width strokes, retaining the far side for later placements.
+function replay(board: Board, kerf: number) {
+  const free = [{ x: 0, y: 0, w: board.w, h: board.h }];
+  for (const part of board.placements) {
+    const index = free.findIndex((r) => r.x === part.x && r.y === part.y);
+    check(index >= 0 && Array.isArray(part.cuts) && part.cuts.length <= 2);
+    const [piece] = free.splice(index, 1);
+    for (const { axis, at } of part.cuts) {
+      check(axis === "x" || axis === "y");
+      const span = axis === "x" ? "w" : "h";
+      check(Number.isSafeInteger(at) && at === part[span] && at < piece[span]);
+      const remaining = piece[span] - at - kerf;
+      check(remaining >= 0);
+      if (remaining > 0) {
+        const far = { ...piece };
+        far[axis] += at + kerf;
+        far[span] = remaining;
+        free.push(far);
+      }
+      piece[span] = at;
+    }
+    check(piece.w === part.w && piece.h === part.h);
+  }
 }
 
 // This pass knows nothing about the packer's free rectangles or scoring.
@@ -36,12 +71,13 @@ export function verify(job: Job, layout: Layout) {
       );
     }
     check(board.placements.length > 0);
+    replay(board, job.kerf);
     area += BigInt(board.w) * BigInt(board.h);
     for (const [i, p] of board.placements.entries()) {
       const original = pending.get(p.id);
       if (!original) throw Error("Unknown or repeated piece");
       pending.delete(p.id);
-      check(p.row === original.row && (!p.rotated || job.rotate));
+      check(typeof p.rotated === "boolean" && p.row === original.row && (!p.rotated || job.rotate));
       check(
         p.w === (p.rotated ? original.h : original.w) &&
           p.h === (p.rotated ? original.w : original.h),

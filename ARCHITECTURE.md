@@ -32,6 +32,10 @@ Compare four new-only runs with six stock-aware runs when stock exists. When rot
 
 An AI edit that changes a dimension unit converts the existing dimensions before applying new values. An offcut with its own unit keeps that unit when the shared unit changes. Blade kerf and material thickness remain in millimetres.
 
+`planProject(project, settings)` returns the chosen plan, baseline, skipped stock and savings. The UI holds draft and clarification state outside the project schema. Pending drafts and ambiguous orders invalidate the estimate until reviewed.
+
+Each placement records up to two ordered cuts in micrometres. The verifier starts with one rectangle per board. For each placement it locates the remaining rectangle at that origin, splits across the recorded axis at the specified offset, deducts one full kerf and saves any far-side remainder. The retained rectangle must match the part exactly. A flush edge needs no cut. A positive gap narrower than the kerf is rejected.
+
 The independent verifier matches IDs against the original inventory, confirms dimensions, permitted orientations and bounds and checks every pair on each board for kerf separation. BigInt area sums include full used board area. Remaining area includes blade loss. Utilization divides placed area by total opened area. Incomplete layouts show unplaced IDs and suppress final currency figures. A missing baseline disables the savings comparison.
 
 The heuristic can miss feasible packings. Its free-space search and independent pair checks are bounded by the small browser inventory limits.

@@ -35,7 +35,7 @@ import {
   type Unit,
 } from "@/lib/planner/input";
 import { convertDimensions } from "@/lib/units";
-import { optimize, type Estimate } from "@/lib/planner";
+import { planProject, type Estimate } from "@/lib/planner";
 
 const sample =
   "Bhai, 45 by 22 inch ke chaar pieces chahiye aur 22 by 22 inch ke do pieces. Sab 18 mm plywood mein chahiye. Mere paas 48 by 24 inch ka 18 mm purana plywood bhi pada hai.";
@@ -71,10 +71,16 @@ export default function Home() {
   const [last, setLast] = useState("");
   const [settings, setSettings] = useState(defaults);
   const [plan, setPlan] = useState<Estimate | null>(() =>
-    optimize(sampleProject, defaults),
+    planProject(sampleProject, defaults),
   );
   const [demo, setDemo] = useState(true);
   const questions = review(data, decision ?? "complete").clarificationQuestions;
+  const needsReview = decision === "ambiguous" ||
+    (decision === "missing" && !review(data, "complete").requiresClarification);
+  function draft(value: string) {
+    setPlan(null);
+    setText(value);
+  }
   function start(value: string) {
     setBusy(value);
     if (value) setError("");
@@ -121,7 +127,7 @@ export default function Home() {
     setError("");
     setData(next);
     setActive(true);
-    setDecision(undefined);
+    if (decision !== "ambiguous") setDecision(undefined);
   }
   function table(key: "requiredPieces" | "availableOffcuts") {
     const stock = key === "availableOffcuts";
@@ -392,6 +398,7 @@ export default function Home() {
                   setSettings(defaults);
                   setText("");
                   setLast("");
+                  setDecision(undefined);
                   setDemo(true);
                   update(example);
                 }}
@@ -423,7 +430,7 @@ export default function Home() {
                   className="link"
                   disabled={!!busy}
                   onClick={() =>
-                    setText(
+                    draft(
                       active && data.availableOffcuts.length
                         ? "Arre purana wala 18 mm nahi, 12 mm ka hai."
                         : sample,
@@ -442,7 +449,7 @@ export default function Home() {
                 disabled={!!busy}
                 aria-label="Cutting request"
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => draft(e.target.value)}
                 placeholder={
                   active
                     ? "Add a piece or correct a measurement…"
@@ -459,7 +466,7 @@ export default function Home() {
                     form.append("file", file);
                     form.append("language", language);
                     const result = await call("transcribe", form);
-                    setText((t) => (t + " " + result.transcript).trim());
+                    draft((text + " " + result.transcript).trim());
                   }}
                 />
                 <small>Up to 30s · 5 MB</small>
@@ -568,10 +575,22 @@ export default function Home() {
             )}
             {table("requiredPieces")}
             {table("availableOffcuts")}
+            {needsReview && (
+              <button
+                className="link"
+                disabled={!!busy || !!text.trim()}
+                onClick={() => setDecision(undefined)}
+              >
+                Confirm reviewed sizes and quantities
+              </button>
+            )}
+            {text.trim() && (
+              <p className="warn">Apply or clear the draft before planning.</p>
+            )}
             <Planner
               data={data}
               settings={settings}
-              disabled={!!busy}
+              disabled={!!busy || !!text.trim() || needsReview}
               onChange={(s) => {
                 setSettings(s);
                 setPlan(null);

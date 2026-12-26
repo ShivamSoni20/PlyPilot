@@ -1,11 +1,25 @@
 import type { Project } from "../measurements";
 import { prepare, type Job, type Size, type Settings } from "./input";
-import { verify, type Board, type Layout } from "./verify";
+import { verify, type Board, type Cut, type Layout } from "./verify";
 
 type Space = Size & { x: number; y: number };
 const area = (s: Size) => BigInt(s.w) * BigInt(s.h);
 function compare(a: bigint, b: bigint) {
   return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function fits(w: number, h: number, space: Size, kerf: number) {
+  return (w === space.w || space.w - w >= kerf) &&
+    (h === space.h || space.h - h >= kerf);
+}
+
+function explainMiss(part: Size, job: Job) {
+  const { sheet, rotate, kerf } = job;
+  if (!rotate && fits(part.h, part.w, sheet, kerf))
+    return "Requires rotation on a new sheet. Check the grain direction.";
+  if (fits(part.w, part.h, sheet, 0) || (rotate && fits(part.h, part.w, sheet, 0)))
+    return "A new sheet leaves less than one blade width for trimming.";
+  return "Too large for a new sheet in the allowed orientations.";
 }
 
 function pack(
@@ -29,7 +43,7 @@ function pack(
     );
   });
   const boards: Board[] = [],
-    unplaced: Job["pieces"] = [];
+    unplaced: Layout["unplaced"] = [];
   const stock = [...(reuse ? job.stock : [])].sort((a, b) =>
     compare(area(a), area(b)),
   );
@@ -61,7 +75,7 @@ function pack(
           if (rotated && part.w === part.h) continue;
           const w = rotated ? part.h : part.w,
             h = rotated ? part.w : part.h;
-          if (w > space.w || h > space.h) continue;
+          if (!fits(w, h, space, kerf)) continue;
           const score = area(space) - area(part);
           if (!best || score < best.score)
             best = { board, space, w, h, rotated, score };
@@ -71,7 +85,7 @@ function pack(
       if (best && (!board.row || !reuse)) break;
     }
     if (!best) {
-      unplaced.push(part);
+      unplaced.push({ ...part, reason: explainMiss(part, job) });
       continue;
     }
     const { board, space, w, h, rotated } = best;
@@ -90,9 +104,14 @@ function pack(
       list.push({ x: x + w + kerf, y, w: right, h: vertical ? space.h : h });
     if (bottom > 0)
       list.push({ x, y: y + h + kerf, w: vertical ? w : space.w, h: bottom });
+    // Offsets are measured from the near edge of the current rectangle.
+    const cuts: Cut[] = [];
+    if (w < space.w) cuts.push({ axis: "x", at: w });
+    if (h < space.h) cuts.push({ axis: "y", at: h });
+    if (!vertical) cuts.reverse();
     boards
       .find((b) => b.id === board.id)!
-      .placements.push({ ...part, x, y, w, h, rotated });
+      .placements.push({ ...part, x, y, w, h, rotated, cuts });
   }
   return { boards, unplaced };
 }
@@ -123,7 +142,7 @@ function rank(a: Result, b: Result) {
       .localeCompare(b.boards.map((b) => b.id).join(","), "en")
   );
 }
-function bestLayout(job: Job, reuse: boolean) {
+export function bestLayout(job: Job, reuse: boolean) {
   const runs: Result[] = [];
   for (const rotatedFirst of job.rotate ? [false, true] : [false]) {
     for (const vertical of [false, true]) {
@@ -134,7 +153,7 @@ function bestLayout(job: Job, reuse: boolean) {
   }
   return runs.sort(rank)[0];
 }
-export function optimize(input: Project, settings: Settings) {
+export function planProject(input: Project, settings: Settings) {
   const job = prepare(input, settings);
   const baseline = bestLayout(job, false);
   const reused = job.stock.length ? bestLayout(job, true) : undefined;
@@ -152,4 +171,5 @@ export function optimize(input: Project, settings: Settings) {
       : null;
   return { chosen, baseline, skipped, savings };
 }
-export type Estimate = ReturnType<typeof optimize>;
+export { planProject as optimize };
+export type Estimate = ReturnType<typeof planProject>;

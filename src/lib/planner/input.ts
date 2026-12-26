@@ -80,7 +80,7 @@ export function prepare(input: Project, s: Settings): Job {
     (!Number.isFinite(s.price) ||
       s.price < 0 ||
       s.price > 1000000000 ||
-      Math.abs(s.price * 100 - Math.round(s.price * 100)) > 0.00002)
+      Math.round(s.price * 100) / 100 !== s.price)
   )
     throw Error(
       "Use a price from ₹0 to ₹1 billion with up to two decimals or leave it blank.",

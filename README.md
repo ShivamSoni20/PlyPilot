@@ -20,6 +20,10 @@ Run `npm ci --legacy-peer-deps` and `npm run dev`. Open http://localhost:3000. T
 | One matching 18 mm offcut | 1 | ₹2,400 | ₹2,400 |
 | Same offcut at 12 mm | 2 | ₹4,800 | ₹0 |
 
+The example needs four 45 × 22 and two 22 × 22 inch panels in 18 mm plywood. With 96 × 48 inch sheets at ₹2,400 each, 3 mm kerf and rotation off, the matching offcut takes both squares. That reduces the purchase from two sheets to one and saves ₹2,400. The planner compares several rectangular cutting orders and checks each cut. A perfect edge fit needs no cut. Any trim requires room for a full blade width. This estimate may miss a better layout.
+
+Apply or clear a draft before planning. If a request is ambiguous, check the rows and confirm the sizes and quantities. You can leave price blank for a layout without costs.
+
 Each P label identifies a piece row and copy. S labels identify new sheets and O labels identify offcut rows and copies. Click a piece or row to highlight all its copies. Zoom the board diagrams in the cutting layout. **Export plan** opens the browser print dialog, including its Save as PDF option. Any measurement or sheet setting change invalidates the previous plan. See [product requirements](docs/PRD.md) and [checkpoint evidence](docs/CHECKPOINT-2.md).
 
 ## Checkpoint 1 · Capture

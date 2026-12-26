@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { CheckCircle2, Minus, Plus, Ruler } from "lucide-react";
-import { optimize, type Estimate } from "@/lib/planner";
+import { planProject, type Estimate } from "@/lib/planner";
 import {
   units,
   convertSize,
@@ -44,7 +44,7 @@ export function Planner({
   function run() {
     setIssue(undefined);
     try {
-      setPlan(optimize(data, s));
+      setPlan(planProject(data, s));
     } catch (e) {
       setPlan(null);
       setIssue({
@@ -188,9 +188,12 @@ export function Layout({
       </p>
       {!c.complete ? (
         <div className="warn" role="alert">
-          No complete plan found. Unplaced pieces exceed the available sizes in
-          allowed orientations. Check the dimensions or rotation.{" "}
-          {c.unplaced.map((p) => p.id).join(", ")}
+          No complete plan found with the available stock.
+          <ul>
+            {c.unplaced.map((p) => (
+              <li key={p.id}>{p.id} · {p.reason}</li>
+            ))}
+          </ul>
         </div>
       ) : (
         <>
@@ -215,6 +218,9 @@ export function Layout({
               Utilization<strong>{(100 * c.utilization).toFixed(2)}%</strong>
             </div>
           </div>
+          {savings === null && (
+            <p>Estimated savings unavailable without a price and a complete new-sheet plan.</p>
+          )}
           <p className="plan-baseline">
             New sheets only ·{" "}
             {baseline.complete
@@ -330,9 +336,7 @@ export function Layout({
                         );
                         return (
                           <g key={p.id} onClick={() => setFocus(p.row)}>
-                            <title>
-                              {p.id} · {size(p.w)} × {size(p.h)} {s.unit}
-                            </title>
+                            <title>{`${p.id} · ${size(p.w)} × ${size(p.h)} ${s.unit}`}</title>
                             <rect
                               x={p.x}
                               y={p.y}

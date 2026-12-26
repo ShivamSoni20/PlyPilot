@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { applyEdit, merge, type Project } from "../src/lib/measurements";
-import { optimize } from "../src/lib/planner";
+import { bestLayout, optimize, planProject } from "../src/lib/planner";
 import {
   changeUnit,
   defaults,
@@ -172,6 +172,7 @@ it("shows stock-only feasibility and no false savings", () => {
   expect(partial.chosen.spend).toBeNull();
   expect(partial.savings).toBeNull();
   expect(partial.chosen.unplaced[0].id).toBe("P1.1");
+  expect(partial.chosen.unplaced[0].reason).toContain("Too large");
 });
 it("distinguishes free and unpriced sheets", () => {
   expect(optimize(example, { ...defaults, price: 0 }).chosen.spend).toBe(0);
@@ -254,4 +255,83 @@ it("measures a maximum-count job", () => {
     Math.round(performance.now() - start),
     "ms",
   );
+});
+
+it("keeps four new sheets when the best offcut run needs five", () => {
+  const project = {
+    ...order(1, 1),
+    requiredPieces: [
+      [2, 1], [4, 9], [1, 9], [8, 8], [9, 8], [6, 3],
+      [7, 4], [6, 7], [5, 5], [3, 9], [2, 6],
+    ].map(([length, width]) => ({ length, width, quantity: 1 })),
+    availableOffcuts: [{ length: 7, width: 8, thicknessMm: 18, quantity: 1 }],
+  };
+  const s = { ...settings, length: 10, width: 10 };
+  expect(bestLayout(prepare(project, s), true)).toMatchObject({
+    complete: true, purchased: 5, offcuts: 1,
+  });
+  const result = planProject(project, s);
+  expect(result.chosen).toEqual(result.baseline);
+  expect(result.chosen.purchased).toBe(4);
+  expect(result.savings).toBe(0);
+});
+
+it("allows exact edges but requires a full blade width for a trim", () => {
+  const s = { ...settings, kerf: 3 };
+  expect(planProject(order(100, 50), s).chosen.boards[0].placements[0].cuts).toEqual([]);
+  const narrow = planProject(order(98, 50), s).chosen;
+  expect(narrow.spend).toBeNull();
+  expect(narrow.unplaced[0].reason).toContain("blade width");
+  expect(planProject(order(45, 90), s).chosen.unplaced[0].reason).toContain("rotation");
+  expect(planProject(order(100, 48), s).chosen.complete).toBe(false);
+  const project = order(97, 50);
+  const { chosen } = planProject(project, s);
+  expect(chosen.boards[0].placements[0].cuts).toEqual([{ axis: "x", at: 97000 }]);
+  expect(() => verify(prepare(project, { ...s, kerf: 4 }), chosen)).toThrow();
+  expect(() => planProject(example, { ...defaults, price: 1e-9 })).toThrow();
+});
+
+it("rejects missing, altered and redundant strokes on otherwise valid placements", () => {
+  const project = order(40, 20, 2);
+  const job = prepare(project, settings);
+  const { chosen } = planProject(project, settings);
+  const part = chosen.boards[0].placements[0];
+  const [first, second] = part.cuts;
+  for (const cuts of [[], [first], [{ ...first, at: first.at + 1 }, second],
+    [first, first], [first, second, first]]) {
+    part.cuts = cuts;
+    expect(() => verify(job, chosen)).toThrow();
+  }
+});
+
+it("conserves copies, area and purchase cost across 80 seeded jobs", () => {
+  let seed = 53427;
+  const next = (limit: number) => (seed = (seed * 16807) % 2147483647) % limit;
+  for (let i = 0; i < 80; i++) {
+    const project = {
+      ...order(1, 1),
+      requiredPieces: Array.from({ length: 1 + next(6) }, () => ({
+        length: 1 + next(90), width: 1 + next(40), quantity: 1 + next(3),
+      })),
+      availableOffcuts: [{ length: 60, width: 35, quantity: next(3) + 1, thicknessMm: 18 }],
+    };
+    const s = { ...settings, kerf: next(4), rotate: !!next(2), price: 123.45 };
+    const original = structuredClone({ project, s });
+    const result = planProject(project, s);
+    const { chosen, baseline, savings } = result;
+    const job = prepare(project, s);
+    expect(result).toEqual(planProject(project, s));
+    expect({ project, s }).toEqual(original);
+    expect(verify(job, chosen).complete).toBe(true);
+    expect(chosen.boards.flatMap(b => b.placements.map(p => p.id)).sort())
+      .toEqual(job.pieces.map(p => p.id).sort());
+    expect(chosen.usedArea).toBe(job.pieces.reduce((sum, p) => sum + BigInt(p.w * p.h), 0n));
+    expect(chosen.usedArea + chosen.remainingArea).toBe(
+      BigInt(chosen.purchased * 5000 + chosen.offcuts * 2100) * 1000000n,
+    );
+    expect(chosen.offcuts).toBeLessThanOrEqual(job.stock.length);
+    expect(chosen.purchased).toBeLessThanOrEqual(baseline.purchased);
+    expect(chosen.spend).toBe(chosen.purchased * 12345);
+    expect(savings).toBe((baseline.purchased - chosen.purchased) * 12345);
+  }
 });
