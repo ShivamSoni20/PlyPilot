@@ -1,7 +1,7 @@
 import { compatibility, project, type Project } from "../measurements";
+import { units, type Unit } from "../units";
+export { changeUnit, convertSize, units, type Unit } from "../units";
 
-export const units = { inch: 25400, ft: 304800, mm: 1000, cm: 10000 };
-export type Unit = keyof typeof units;
 export type Settings = {
   length: number | null;
   width: number | null;
@@ -46,28 +46,6 @@ function microns(n: number | null, u: Unit, label: string) {
   const result = Math.round(n * units[u]);
   if (result < 1) throw Error(label + " must be at least 0.001 mm.");
   return result;
-}
-export function convertSize(size: number | null, from: Unit, to: Unit) {
-  return size === null
-    ? null
-    : Number((Math.round(size * units[from]) / units[to]).toFixed(10));
-}
-export function changeUnit(p: Project, to: Unit): Project {
-  const from = p.unit;
-  if (!from) return { ...p, unit: to };
-  const convert = (r: Project["requiredPieces"][number]) => ({
-    ...r,
-    length: convertSize(r.length, from, to),
-    width: convertSize(r.width, from, to),
-  });
-  return {
-    ...p,
-    unit: to,
-    requiredPieces: p.requiredPieces.map(convert),
-    availableOffcuts: p.availableOffcuts.map((o) =>
-      o.unit === undefined ? { ...o, ...convert(o) } : o,
-    ),
-  };
 }
 
 export function prepare(input: Project, s: Settings): Job {

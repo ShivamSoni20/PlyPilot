@@ -91,6 +91,59 @@ it("requires explicit rotation", () => {
       .placements[0].rotated,
   ).toBe(true);
 });
+it("tries a rotated first cut even when the original orientation fits", () => {
+  const job = order(60, 40, 2);
+  const sheet = { ...settings, length: 80, width: 60 };
+  expect(optimize(job, sheet).chosen.purchased).toBe(2);
+  const plan = optimize(job, { ...sheet, rotate: true });
+  expect(plan.chosen.purchased).toBe(1);
+  expect(plan.chosen.boards[0].placements.map(p => p.rotated)).toEqual([true, true]);
+  expect(plan.chosen.remainingArea).toBe(0n);
+});
+
+it("keeps untouched dimensions when correcting one size in another unit", () => {
+  const changed = applyEdit(
+    { previous: withStock, text: "Change the first length to 1100 mm. Use mm for the job." },
+    { unit: "mm", requiredPieces: [{ index: 0, length: 1100 }] },
+  );
+  const expected = changeUnit(withStock, "mm");
+  expected.requiredPieces[0].length = 1100;
+  expect(changed).toEqual(expected);
+  expect(withStock.requiredPieces[0].length).toBe(45);
+});
+
+it("converts an edited offcut's other dimension when giving it a separate unit", () => {
+  const updated = merge(withStock, {
+    availableOffcuts: [{ index: 0, unit: "mm", width: 600 }],
+  });
+  expect(updated.availableOffcuts[0]).toMatchObject({length:1219.2, width:600, unit:"mm"});
+  expect(updated.requiredPieces).toEqual(withStock.requiredPieces);
+});
+
+it("preserves explicitly measured stock and unknown sizes on a shared unit edit", () => {
+  const manual = merge(withStock, {
+    availableOffcuts: [{ index: 0, unit: "cm", length: 122, width: 61 }],
+    requiredPieces: [{ index: 1, width: null }],
+  });
+  const edited = merge(manual, { unit: "ft" });
+  expect(edited.availableOffcuts).toEqual(manual.availableOffcuts);
+  expect(edited.requiredPieces[1].width).toBeNull();
+  expect(edited.thicknessMm).toEqual(manual.thicknessMm);
+  expect(edited.requiredPieces[0].length).toBe(3.75);
+});
+
+it("uses the same rotation search for a finite offcut and a paid sheet", () => {
+  const job = {
+    ...order(60, 40, 2),
+    availableOffcuts: [{length:80,width:60,quantity:1,thicknessMm:18}],
+  };
+  const sheet = { ...settings, length: 80, width: 60, rotate: true };
+  const plan = optimize(job, sheet);
+  expect(plan.baseline.purchased).toBe(1);
+  expect(plan.chosen).toMatchObject({complete:true,purchased:0,offcuts:1});
+  expect(plan.savings).toBe(plan.baseline.spend);
+  expect(plan).toEqual(optimize(job,sheet));
+});
 it("never duplicates a finite offcut and prefers an equal sheet count without offcuts", () => {
   const p = {
     ...order(50, 50, 2),

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { changeUnit, convertDimensions } from "./units";
 
 const dimension = z.number().positive().max(100000).nullable();
 const quantity = z.number().int().positive().max(10000).nullable();
@@ -38,13 +39,20 @@ export const patch = z.strictObject({
 }).refine(v=>Object.keys(v).length>0);
 export function merge(previous:Project, raw:unknown){
   const {requiredPieces,availableOffcuts,...fields}=patch.parse(raw);
-  const result=structuredClone(previous);
+  // Convert existing values before applying edits expressed in the new unit.
+  const result=structuredClone(fields.unit ? changeUnit(previous,fields.unit) : previous);
   Object.assign(result,fields);
   for(const [key,changes] of [["requiredPieces",requiredPieces],["availableOffcuts",availableOffcuts]] as const){
     for(const {index,...values} of changes??[]){
       const rows=result[key];
       if(index>rows.length) throw new Error("Unknown row");
       if(index===rows.length) rows.push({length:null,width:null,quantity:null,thicknessMm:null});
+      if(key==="availableOffcuts" && "unit" in values && values.unit){
+        const offcut=result.availableOffcuts[index];
+        const from=offcut.unit===undefined?result.unit:offcut.unit;
+        const to=unit.parse(values.unit);
+        if(to) rows[index]=convertDimensions(offcut,from,to);
+      }
       Object.assign(rows[index],values);
       if(key==="requiredPieces") Reflect.deleteProperty(rows[index],"thicknessMm");
     }

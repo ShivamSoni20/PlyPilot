@@ -28,7 +28,9 @@ An offcut without a material inherits the job material. An explicit unknown, a m
 
 Sort by longest edge or area, then test each guillotine split direction, optionally rotating pieces. Place each item into a fitting free rectangle. A split removes one blade width between the piece and the adjacent free rectangle. There is no outer margin. The offcut runs also try small pieces first. Emit a new board only when needed. Each physical offcut has its own finite set of remaining rectangles.
 
-Compare four new-only runs with six stock-aware runs when stock exists. Rank by unplaced count, sheets purchased, fewer offcuts consumed, more pieces placed on those offcuts and board identifiers. Stable input order breaks remaining ties. The new-only layout remains eligible when reuse brings no advantage.
+Compare four new-only runs with six stock-aware runs when stock exists. When rotation is allowed, try each run with both an unrotated and a rotated preference for placements that have equal scores. Rank by unplaced count, sheets purchased, fewer offcuts consumed, more pieces placed on those offcuts and board identifiers. Stable input order breaks remaining ties. The new-only layout remains eligible when reuse brings no advantage.
+
+An AI edit that changes a dimension unit converts the existing dimensions before applying new values. An offcut with its own unit keeps that unit when the shared unit changes. Blade kerf and material thickness remain in millimetres.
 
 The independent verifier matches IDs against the original inventory, confirms dimensions, permitted orientations and bounds and checks every pair on each board for kerf separation. BigInt area sums include full used board area. Remaining area includes blade loss. Utilization divides placed area by total opened area. Incomplete layouts show unplaced IDs and suppress final currency figures. A missing baseline disables the savings comparison.
 

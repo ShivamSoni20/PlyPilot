@@ -30,10 +30,10 @@ import {
   defaults,
   example,
   changeUnit,
-  convertSize,
   units,
   type Unit,
 } from "@/lib/planner/input";
+import { convertDimensions } from "@/lib/units";
 import type { Estimate } from "@/lib/planner";
 
 const sample =
@@ -250,17 +250,11 @@ export default function Home() {
                                     i !== j
                                       ? o
                                       : {
-                                          ...o,
+                                          ...convertDimensions(o, from, to),
                                           unit:
                                             e.target.value === "inherit"
                                               ? undefined
                                               : to,
-                                          length: from
-                                            ? convertSize(o.length, from, to)
-                                            : o.length,
-                                          width: from
-                                            ? convertSize(o.width, from, to)
-                                            : o.width,
                                         },
                                 ),
                               });

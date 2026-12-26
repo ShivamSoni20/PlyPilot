@@ -14,8 +14,10 @@ function pack(
   vertical: boolean,
   longFirst: boolean,
   smallFirst = false,
+  rotatedFirst = false,
 ): Layout {
   const { kerf, rotate, sheet } = job;
+  const orientations = rotate ? [rotatedFirst, !rotatedFirst] : [false];
   const queue = job.pieces.slice().sort((a, b) => {
     const longest = Math.max(b.w, b.h) - Math.max(a.w, a.h);
     const largest = compare(area(b), area(a));
@@ -55,7 +57,8 @@ function pack(
         { x: 0, y: 0, w: board.w, h: board.h },
       ];
       for (const space of spaces) {
-        for (const rotated of rotate ? [false, true] : [false]) {
+        for (const rotated of orientations) {
+          if (rotated && part.w === part.h) continue;
           const w = rotated ? part.h : part.w,
             h = rotated ? part.w : part.h;
           if (w > space.w || h > space.h) continue;
@@ -100,8 +103,9 @@ function candidate(
   vertical: boolean,
   longFirst: boolean,
   smallFirst = false,
+  rotatedFirst = false,
 ) {
-  const layout = pack(job, reuse, vertical, longFirst, smallFirst);
+  const layout = pack(job, reuse, vertical, longFirst, smallFirst, rotatedFirst);
   return { ...layout, ...verify(job, layout) };
 }
 export type Result = ReturnType<typeof candidate>;
@@ -119,18 +123,22 @@ function rank(a: Result, b: Result) {
       .localeCompare(b.boards.map((b) => b.id).join(","), "en")
   );
 }
-export function optimize(input: Project, settings: Settings) {
-  const job = prepare(input, settings);
+function bestLayout(job: Job, reuse: boolean) {
   const runs: Result[] = [];
-  for (const reuse of job.stock.length ? [false, true] : [false]) {
+  for (const rotatedFirst of job.rotate ? [false, true] : [false]) {
     for (const vertical of [false, true]) {
       for (const longFirst of [false, true])
-        runs.push(candidate(job, reuse, vertical, longFirst));
-      if (reuse) runs.push(candidate(job, true, vertical, false, true));
+        runs.push(candidate(job, reuse, vertical, longFirst, false, rotatedFirst));
+      if (reuse) runs.push(candidate(job, true, vertical, false, true, rotatedFirst));
     }
   }
-  const baseline = runs.slice(0, 4).sort(rank)[0];
-  const chosen = runs.sort(rank)[0];
+  return runs.sort(rank)[0];
+}
+export function optimize(input: Project, settings: Settings) {
+  const job = prepare(input, settings);
+  const baseline = bestLayout(job, false);
+  const reused = job.stock.length ? bestLayout(job, true) : undefined;
+  const chosen = reused && rank(reused, baseline) < 0 ? reused : baseline;
   const used = new Set(chosen.boards.map((b) => b.id));
   const skipped = [
     ...job.excluded,
