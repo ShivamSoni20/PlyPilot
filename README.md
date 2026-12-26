@@ -10,9 +10,9 @@ A carpenter may describe several sizes in Hinglish, count pieces in Hindi and re
 
 Run `npm ci --legacy-peer-deps` and `npm run dev`. Open http://localhost:3000. The local planner works without an API key. Voice and AI extraction use the server key described below.
 
-1. Choose **Load local example** or add pieces manually and fill out material, thickness and unit.
-2. Check the sheet size, blade kerf and price. Allow rotation only if grain direction permits. Click **Confirm & plan cuts**.
-3. In the example, add the 48 × 24 inch offcut and plan again. Compare the new sheet count with the new-only estimate. Edit the offcut thickness to 12 mm and recalculate.
+1. The workspace opens with a labelled wardrobe sample and a calculated layout. Choose **Reset project** to start an empty cut list, or **Load local example** to try the example without an offcut.
+2. Check the sheet size, blade kerf and price. Allow rotation only if grain direction permits. Click **Optimize layout**.
+3. For the example without an offcut, add the 48 × 24 inch offcut and plan again. Compare the new sheet count with the new-only estimate. Edit the offcut thickness to 12 mm and recalculate.
 
 | Example stock | Sheets to buy | Spend | Estimated spend avoided |
 | --- | ---: | ---: | ---: |
@@ -20,7 +20,7 @@ Run `npm ci --legacy-peer-deps` and `npm run dev`. Open http://localhost:3000. T
 | One matching 18 mm offcut | 1 | ₹2,400 | ₹2,400 |
 | Same offcut at 12 mm | 2 | ₹4,800 | ₹0 |
 
-Each P label identifies a piece row and copy. S labels identify new sheets and O labels identify offcut rows and copies. Click a piece or row to highlight all its copies. Print the confirmed result from the estimate. Any edit invalidates the previous plan. See [product requirements](docs/PRD.md) and [checkpoint evidence](docs/CHECKPOINT-2.md).
+Each P label identifies a piece row and copy. S labels identify new sheets and O labels identify offcut rows and copies. Click a piece or row to highlight all its copies. Zoom the board diagrams in the cutting layout. **Export plan** opens the browser print dialog, including its Save as PDF option. Any measurement or sheet setting change invalidates the previous plan. See [product requirements](docs/PRD.md) and [checkpoint evidence](docs/CHECKPOINT-2.md).
 
 ## Checkpoint 1 · Capture
 

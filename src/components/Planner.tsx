@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Calculator, Printer, Ruler } from "lucide-react";
+import { useId, useState } from "react";
+import { CheckCircle2, Minus, Plus, Ruler } from "lucide-react";
 import { optimize, type Estimate } from "@/lib/planner";
 import {
   units,
@@ -25,14 +25,12 @@ type Props = {
   settings: Settings;
   disabled: boolean;
   onChange: (s: Settings) => void;
-  plan: Estimate | null;
   setPlan: (result: Estimate | null) => void;
 };
 export function Planner({
   data,
   settings: s,
   onChange,
-  plan,
   setPlan,
   disabled,
 }: Props) {
@@ -77,85 +75,111 @@ export function Planner({
     );
   }
   return (
-    <>
-      <section className="card list planner">
-        <h2>
-          <Ruler />
-          New sheet &amp; blade
-        </h2>
-        <fieldset disabled={disabled}>
-          {field("length", "Sheet length")}
-          {field("width", "Sheet width")}
-          <label>
-            Sheet unit
-            <select
-              value={s.unit}
-              onChange={(e) => {
-                const unit = e.target.value as Unit;
-                onChange({
-                  ...s,
-                  unit,
-                  length: convertSize(s.length, s.unit, unit),
-                  width: convertSize(s.width, s.unit, unit),
-                });
-              }}
-            >
-              {Object.keys(units).map((u) => (
-                <option key={u}>{u}</option>
-              ))}
-            </select>
-          </label>
-          {field("price", "Price per sheet (₹)")}
-          {field("kerf", "Blade kerf (mm)")}
-          <label className="rotate-option">
-            <input
-              type="checkbox"
-              checked={s.rotate}
-              onChange={(e) => onChange({ ...s, rotate: e.target.checked })}
-            />
-            Allow 90° rotation
-          </label>
-        </fieldset>
-        <p>
-          Rotation changes the grain direction. Kerf is the width removed by
-          each cut. Edge trim is zero.
+    <section className="card list planner">
+      <h2>
+        <Ruler />
+        New sheet &amp; blade
+      </h2>
+      <fieldset disabled={disabled}>
+        {field("length", "Sheet length")}
+        {field("width", "Sheet width")}
+        <label>
+          Sheet unit
+          <select
+            value={s.unit}
+            onChange={(e) => {
+              const unit = e.target.value as Unit;
+              onChange({
+                ...s,
+                unit,
+                length: convertSize(s.length, s.unit, unit),
+                width: convertSize(s.width, s.unit, unit),
+              });
+            }}
+          >
+            {Object.keys(units).map((u) => (
+              <option key={u}>{u}</option>
+            ))}
+          </select>
+        </label>
+        {field("price", "Price per sheet (₹)")}
+        {field("kerf", "Blade kerf (mm)")}
+        <label className="rotate-option">
+          <input
+            type="checkbox"
+            checked={s.rotate}
+            onChange={(e) => onChange({ ...s, rotate: e.target.checked })}
+          />
+          Allow 90° rotation
+        </label>
+      </fieldset>
+      <p>
+        Rotation changes the grain direction. Kerf is the width removed by each
+        cut. Edge trim is zero.
+      </p>
+      <button
+        className="primary optimize-button"
+        disabled={disabled}
+        onClick={run}
+      >
+        Optimize layout
+      </button>
+      {error && (
+        <p className="warn" role="alert">
+          {error}
         </p>
-        <button className="primary" disabled={disabled} onClick={run}>
-          <Calculator size={18} />
-          Confirm &amp; plan cuts
-        </button>
-        {error && (
-          <p className="warn" role="alert">
-            {error}
-          </p>
-        )}
-      </section>
-      {plan && <Layout plan={plan} settings={s} data={data} />}
-    </>
+      )}
+    </section>
   );
 }
 
-function Layout({
+export function Layout({
   plan,
   settings: s,
   data,
 }: Pick<Props, "settings" | "data"> & { plan: Estimate }) {
   const { chosen: c, baseline, skipped, savings } = plan;
   const scale = Math.max(1, ...c.boards.map((b) => b.w));
+  const boards = c.boards
+    .slice()
+    .sort((a, b) => Number(Boolean(a.row)) - Number(Boolean(b.row)));
   const size = (n: number) => Number((n / units[s.unit]).toFixed(6));
   const [focus, setFocus] = useState(0);
+  const [zoom, setZoom] = useState(100);
+  const pattern = useId();
+  const placed = c.boards.reduce(
+    (total, board) => total + board.placements.length,
+    0,
+  );
   return (
     <section className="card list estimate" aria-live="polite">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2>{c.complete ? "Purchase estimate" : "Partial layout"}</h2>
-        {c.complete && (
-          <button onClick={() => window.print()}>
-            <Printer size={16} />
-            Print estimate
+      <div className="canvas-toolbar">
+        <h2>{c.complete ? "Cutting layout" : "Partial layout"}</h2>
+        <span className="placed-count">
+          {c.complete && <CheckCircle2 size={17} />}
+          {placed} of {placed + c.unplaced.length} placed
+        </span>
+        <div className="zoom-controls" role="group" aria-label="Layout zoom">
+          <button
+            aria-label="Zoom out"
+            disabled={zoom === 50}
+            onClick={() => setZoom(zoom - 25)}
+          >
+            <Minus size={16} />
           </button>
-        )}
+          <button aria-label="Reset zoom" onClick={() => setZoom(100)}>
+            {zoom}%
+          </button>
+          <button
+            aria-label="Zoom in"
+            disabled={zoom === 200}
+            onClick={() => setZoom(zoom + 25)}
+          >
+            <Plus size={16} />
+          </button>
+        </div>
       </div>
-      <p>
+      <p className="plan-assumptions">
         {data.material} · {data.thicknessMm} mm · {s.length} × {s.width}{" "}
         {s.unit} · {s.kerf} mm kerf · Rotation {s.rotate ? "on" : "off"} ·{" "}
         {s.price === null
@@ -191,7 +215,7 @@ function Layout({
               Utilization<strong>{(100 * c.utilization).toFixed(2)}%</strong>
             </div>
           </div>
-          <p>
+          <p className="plan-baseline">
             New sheets only ·{" "}
             {baseline.complete
               ? baseline.purchased +
@@ -201,7 +225,7 @@ function Layout({
           </p>
         </>
       )}
-      <p>
+      <p className="plan-areas">
         Placed area {area(c.usedArea)} · Remaining {area(c.remainingArea)}{" "}
         including kerf and reusable material.
       </p>
@@ -230,79 +254,167 @@ function Layout({
             ))}
           </div>
           <p>
-            All boards use the same scale. Pale areas are remaining space.
-            Select a piece to highlight its row.
+            All boards use the same scale. Select a piece to highlight its row.
           </p>
-          <div className="boards">
-            {c.boards.map((b) => (
-              <figure key={b.id}>
-                <h3>
-                  {b.id} ·{" "}
-                  {b.row ? "Reused offcut from row " + b.row : "New sheet"} ·{" "}
-                  {size(b.w)} × {size(b.h)} {s.unit}
-                </h3>
-                <svg
-                  viewBox={`0 0 ${b.w} ${b.h}`}
-                  style={{ width: (100 * b.w) / scale + "%" }}
-                  aria-label={b.id + " cutting layout"}
-                  role="img"
-                >
-                  <rect
-                    width={b.w}
-                    height={b.h}
-                    fill={b.row ? "#d5e6da" : "#f3ead6"}
-                  />
-                  {b.placements.map((p) => (
-                    <g key={p.id} onClick={() => setFocus(p.row)}>
-                      <title>
-                        {p.id} · {size(p.w)} × {size(p.h)} {s.unit}
-                      </title>
-                      <rect
-                        x={p.x}
-                        y={p.y}
-                        width={p.w}
-                        height={p.h}
-                        fill={
-                          focus === p.row
-                            ? "#9c4217"
-                            : b.row
-                              ? "#246052"
-                              : "#bd8040"
-                        }
-                        stroke="white"
-                        strokeWidth={scale / 600}
-                      />
-                      <text
-                        x={p.x + p.w / 2}
-                        y={p.y + p.h / 2}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        fill="white"
-                        fontSize={Math.min(p.w / 5, p.h / 3, scale / 28)}
-                      >
-                        {p.id}
-                      </text>
-                    </g>
-                  ))}
-                </svg>
-                <figcaption>
-                  {b.placements.map((p) => (
-                    <button
-                      key={p.id}
-                      aria-pressed={focus === p.row}
-                      onClick={() => setFocus(p.row)}
+          <div
+            className="board-scroll"
+            role="region"
+            tabIndex={0}
+            aria-label="Sheet diagrams"
+          >
+            <div
+              className="boards"
+              style={{ width: `min(${zoom}%, ${zoom * 8.8}px)` }}
+            >
+              {boards.map((b) => (
+                <figure key={b.id}>
+                  <h3>
+                    {b.id} ·{" "}
+                    {b.row ? "Reused offcut from row " + b.row : "New sheet"}
+                  </h3>
+                  <div
+                    className="board-frame"
+                    style={{ width: (100 * b.w) / scale + "%" }}
+                  >
+                    <div className="board-ruler">
+                      {size(b.w)} × {size(b.h)} {s.unit}
+                    </div>
+                    <svg
+                      viewBox={`0 0 ${b.w} ${b.h}`}
+                      aria-label={b.id + " cutting layout"}
+                      role="img"
                     >
-                      {p.id} · {size(p.w)} × {size(p.h)} {s.unit}
-                      {p.rotated ? " ↻" : ""}
-                    </button>
-                  ))}
-                </figcaption>
-              </figure>
-            ))}
+                      <defs>
+                        <pattern
+                          id={pattern + b.id}
+                          width={scale / 92}
+                          height={scale / 92}
+                          patternUnits="userSpaceOnUse"
+                        >
+                          <path
+                            d={`M 0 ${scale / 92} L ${scale / 92} 0`}
+                            stroke="#a19583"
+                            strokeWidth={scale / 600}
+                          />
+                        </pattern>
+                        <pattern
+                          id={pattern + "grain-" + b.id}
+                          width={scale / 3}
+                          height={scale / 35}
+                          patternUnits="userSpaceOnUse"
+                          viewBox="0 0 150 24"
+                          preserveAspectRatio="none"
+                        >
+                          <path
+                            d="M0 4C23 10 38 0 64 4S113 9 150 4M0 11C35 6 55 15 86 11S119 7 150 11M0 18C39 22 51 13 80 18S119 21 150 18"
+                            fill="none"
+                            stroke="#895d32"
+                            opacity=".16"
+                            strokeWidth=".65"
+                          />
+                        </pattern>
+                      </defs>
+                      <rect width={b.w} height={b.h} fill="#f5f0e6" />
+                      <rect
+                        width={b.w}
+                        height={b.h}
+                        fill={`url(#${pattern + b.id})`}
+                      />
+                      {b.placements.map((p) => {
+                        const label =
+                          p.id + "  " + size(p.w) + " × " + size(p.h);
+                        const font = Math.min(
+                          p.w / (label.length * 0.7 + 2),
+                          p.h / 5,
+                          scale / 49,
+                        );
+                        return (
+                          <g key={p.id} onClick={() => setFocus(p.row)}>
+                            <title>
+                              {p.id} · {size(p.w)} × {size(p.h)} {s.unit}
+                            </title>
+                            <rect
+                              x={p.x}
+                              y={p.y}
+                              width={p.w}
+                              height={p.h}
+                              fill={
+                                focus === p.row
+                                  ? "#f9be83"
+                                  : b.row
+                                    ? "#d8e7bf"
+                                    : "#ebc895"
+                              }
+                              stroke={focus === p.row ? "#bd4e08" : "#655444"}
+                              strokeWidth={
+                                scale / (focus === p.row ? 210 : 820)
+                              }
+                            />
+                            <rect
+                              x={p.x}
+                              y={p.y}
+                              width={p.w}
+                              height={p.h}
+                              fill={`url(#${pattern}grain-${b.id})`}
+                            />
+                            <rect
+                              x={
+                                p.x +
+                                (p.w - font * (label.length * 0.57 + 1.3)) / 2
+                              }
+                              y={p.y + p.h / 2 - font}
+                              width={font * (label.length * 0.57 + 1.3)}
+                              height={font * 2}
+                              rx={font * 0.44}
+                              fill={focus === p.row ? "#fff2de" : "#fffdf5"}
+                            />
+                            <text
+                              transform={`translate(${p.x + p.w / 2} ${p.y + p.h / 2}) scale(${font / 16})`}
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fill="#183126"
+                              fontSize={16}
+                            >
+                              {label}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+                  <figcaption>
+                    {b.placements.map((p) => (
+                      <button
+                        key={p.id}
+                        aria-pressed={focus === p.row}
+                        onClick={() => setFocus(p.row)}
+                      >
+                        {p.id} · {size(p.w)} × {size(p.h)} {s.unit}
+                        {p.rotated ? " ↻" : ""}
+                      </button>
+                    ))}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+          <div className="layout-legend">
+            <span>
+              <i className="legend-new" />
+              New sheet
+            </span>
+            <span>
+              <i className="legend-reuse" />
+              Reused stock
+            </span>
+            <span>
+              <i className="legend-rest" />
+              Remaining area
+            </span>
           </div>
         </>
       )}
-      <p>
+      <p className="plan-assumptions">
         Heuristic estimate. Verify stock, trim, kerf, grain and sizes before
         cutting. Existing stock costs ₹0 extra. Labour, taxes, delivery and
         resale are excluded.

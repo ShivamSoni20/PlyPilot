@@ -1,0 +1,418 @@
+/* The editor and diagram share one workspace, with their own overflow rules. */
+.ply-workspace {
+  --forest: #073e2c;
+  --line: #dcded6;
+  color: #132b20;
+  min-height: 100vh;
+  background: #f9f8f4;
+}
+.ply-workspace > header {
+  background: #fff;
+}
+.ply-workspace header .wrap {
+  width: 100%;
+  height: 62px;
+  padding: 0 clamp(14px, 2vw, 30px);
+  gap: 24px;
+  justify-content: flex-start;
+}
+.ply-workspace .brand {
+  color: var(--forest);
+  font-size: 28px;
+}
+.ply-workspace .brand svg {
+  fill: #c4e0c9;
+}
+.workspace-tab {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  position: relative;
+  font-weight: 700;
+  padding-inline: 18px;
+  border-inline-start: 1px solid var(--line);
+}
+.workspace-tab::after {
+  content: "";
+  position: absolute;
+  bottom: 8px;
+  inset-inline: 18px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--forest);
+}
+.ply-workspace .language {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.workspace-main {
+  padding: 0;
+}
+.workspace-main .heading {
+  flex-wrap: wrap;
+  gap: 10px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  padding: 14px clamp(14px, 2vw, 30px);
+}
+.workspace-title,
+.workspace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.workspace-title h1 {
+  font-size: clamp(21px, 3vw, 31px);
+}
+.workspace-title span {
+  border-radius: 999px;
+  background: #edf5eb;
+  padding: 4px 9px;
+  color: #365b42;
+  font-size: 12px;
+}
+.ply-workspace button.export-button,
+.ply-workspace button.optimize-button {
+  background: var(--forest);
+  color: white;
+}
+.ply-workspace button:hover:is(.export-button, .optimize-button, .record) {
+  background: #14543c;
+}
+.workspace-columns {
+  display: grid;
+  grid-template-columns: minmax(310px, 30.5%) minmax(0, 1fr);
+  min-height: calc(100vh - 124px);
+}
+.workspace-sidebar {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  background: #fff;
+  padding: 16px clamp(12px, 1.4vw, 24px) 24px;
+  min-width: 0;
+}
+.workspace-sidebar > .card {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 15px 0;
+  overflow: visible;
+}
+.workspace-sidebar .request {
+  order: -3;
+  border: 0;
+  padding-top: 0;
+  gap: 10px;
+}
+.workspace-sidebar .demo-actions {
+  order: -2;
+  margin-bottom: 12px;
+}
+.workspace-sidebar h2 {
+  font-size: 18px;
+}
+.workspace-sidebar .summary h2 {
+  margin-bottom: 8px;
+}
+.workspace-sidebar .empty {
+  padding: 12px 0 0;
+  text-align: left;
+}
+.workspace-sidebar .request-voice {
+  order: -1;
+}
+.request-voice > small {
+  display: block;
+  margin-top: 6px;
+}
+.voice-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ply-workspace .record {
+  display: flex;
+  justify-content: flex-start;
+  gap: 11px;
+  width: 100%;
+  background: var(--forest);
+  color: white;
+  border: 0;
+  box-shadow: 0 3px 8px #0e3f2524;
+  padding: 13px 14px;
+  text-align: left;
+  font-size: clamp(17px, 1.6vw, 23px);
+  line-height: 1.15;
+}
+.voice-icon {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  flex: 0 0 42px;
+  height: 42px;
+  color: var(--forest);
+  background: #fbfff9;
+}
+.voice-wave {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-left: auto;
+}
+.voice-wave i {
+  display: block;
+  width: 3px;
+  height: 15px;
+  border-radius: 3px;
+  background: #8ce5ab;
+}
+.voice-wave i:nth-child(2n) {
+  height: 23px;
+}
+.voice-wave i:nth-child(3n) {
+  height: 32px;
+}
+.workspace-sidebar textarea {
+  min-height: 66px;
+  max-height: 220px;
+  font-size: 13px;
+  padding: 9px;
+}
+.workspace-sidebar .request .primary {
+  padding: 8px;
+  font-size: 14px;
+}
+.workspace-sidebar .scroll {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-top: 8px;
+}
+.workspace-sidebar table {
+  margin-top: 0;
+}
+.workspace-sidebar :is(th, td) {
+  padding: 6px;
+}
+.workspace-sidebar td input {
+  min-width: 42px;
+  padding: 4px;
+}
+.workspace-sidebar :is(td, th):first-child {
+  padding-left: 9px;
+}
+.workspace-sidebar .planner fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+}
+.workspace-sidebar .planner fieldset select {
+  width: 100%;
+}
+.workspace-sidebar .planner .rotate-option {
+  grid-column: span 2;
+}
+.workspace-sidebar .optimize-button {
+  width: 100%;
+}
+.workspace-canvas {
+  min-width: 0;
+  padding: clamp(12px, 1.5vw, 23px);
+  background-color: #fcfaf6;
+  background-image: radial-gradient(#505d4942 0.8px, transparent 0.8px);
+  background-size: 18px 18px;
+}
+.workspace-canvas .estimate {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+.canvas-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 4px;
+}
+.canvas-toolbar h2 {
+  font-size: clamp(20px, 2.1vw, 29px);
+}
+.placed-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.placed-count svg {
+  color: #247c4a;
+}
+.zoom-controls {
+  display: inline-flex;
+  gap: 0;
+  margin-left: auto;
+}
+.zoom-controls button {
+  border-radius: 0;
+  padding: 8px 10px;
+}
+.zoom-controls button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.zoom-controls button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.zoom-controls button + button {
+  margin-left: -1px;
+}
+.workspace-canvas .estimate .filters {
+  margin: 6px 0 0;
+}
+.workspace-canvas .estimate p {
+  margin-block: 8px;
+}
+.board-scroll {
+  overflow: auto;
+  padding-inline: 2px;
+}
+.workspace-canvas .boards {
+  display: block;
+  margin: 0;
+}
+.workspace-canvas .boards figure {
+  margin: 12px 0 22px;
+  border: 0;
+  padding: 0;
+}
+.workspace-canvas .boards h3 {
+  margin: 0 0 7px;
+  line-height: 1.2;
+}
+.board-frame {
+  min-width: 0;
+}
+.board-ruler {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 650;
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #8d8577;
+}
+.workspace-canvas .boards svg {
+  width: 100%;
+  height: auto;
+  box-shadow: 0 4px 6px #513f2638;
+}
+.workspace-canvas .boards text {
+  font-weight: 730;
+}
+.workspace-canvas .metrics {
+  order: 2;
+  background: #e4f0e1;
+  color: var(--forest);
+  border: 1px solid #d4e4d0;
+  margin: 10px 0 0;
+  padding: 15px 10px;
+  gap: 8px;
+}
+.workspace-canvas .metrics div {
+  text-align: center;
+  color: var(--forest);
+  flex: 1 1 116px;
+}
+.workspace-canvas .metrics strong {
+  color: var(--forest);
+  font-size: clamp(19px, 2.3vw, 32px);
+}
+.plan-baseline,
+.plan-areas,
+.plan-assumptions {
+  order: 3;
+}
+@media (min-width: 851px) {
+  .board-scroll {
+    max-height: clamp(470px, 68vh, 780px);
+  }
+}
+.layout-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin-block: 4px 8px;
+}
+.layout-legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.layout-legend i {
+  width: 22px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid #7f7363;
+}
+.legend-new {
+  background: #ebc895;
+}
+.legend-reuse {
+  background: #d8e7bf;
+}
+.legend-rest {
+  background: repeating-linear-gradient(135deg, #f5f0e6 0 4px, #a19583 4px 5px);
+}
+.canvas-empty-note {
+  margin: 12px 0;
+  color: #526256;
+}
+@media (max-width: 850px) {
+  .workspace-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .workspace-tab {
+    display: none;
+  }
+}
+@media print {
+  .ply-workspace > header,
+  .workspace-main > .heading,
+  .workspace-sidebar,
+  .zoom-controls {
+    display: none;
+  }
+  .workspace-columns {
+    display: block;
+    min-height: 0;
+  }
+  .workspace-canvas {
+    padding: 0;
+    background: white;
+  }
+  .board-scroll {
+    overflow: visible;
+    max-height: none;
+  }
+  .workspace-canvas .boards {
+    width: 100% !important;
+  }
+  .workspace-canvas .layout-legend {
+    print-color-adjust: exact;
+  }
+}

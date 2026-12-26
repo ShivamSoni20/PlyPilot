@@ -2,6 +2,7 @@
 import { useState } from "react";
 import {
   ArrowRight,
+  Download,
   Globe,
   RotateCcw,
   Sparkles,
@@ -25,7 +26,7 @@ import {
 } from "@/lib/measurements";
 import Voice from "@/components/Voice";
 import { Drawing } from "@/components/Drawing";
-import { Planner } from "@/components/Planner";
+import { Layout, Planner } from "@/components/Planner";
 import {
   defaults,
   example,
@@ -34,10 +35,19 @@ import {
   type Unit,
 } from "@/lib/planner/input";
 import { convertDimensions } from "@/lib/units";
-import type { Estimate } from "@/lib/planner";
+import { optimize, type Estimate } from "@/lib/planner";
 
 const sample =
   "Bhai, 45 by 22 inch ke chaar pieces chahiye aur 22 by 22 inch ke do pieces. Sab 18 mm plywood mein chahiye. Mere paas 48 by 24 inch ka 18 mm purana plywood bhi pada hai.";
+const sampleOffcut = {
+  length: 48,
+  width: 24,
+  quantity: 1,
+  unit: "inch",
+  material: "plywood",
+  thicknessMm: 18,
+} as const;
+const sampleProject: Project = { ...example, availableOffcuts: [sampleOffcut] };
 async function call(path: string, body: FormData | string) {
   const response = await fetch("/api/" + path, {
     method: "POST",
@@ -55,13 +65,15 @@ export default function Home() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [data, setData] = useState<Project>(empty);
+  const [data, setData] = useState<Project>(sampleProject);
   const [decision, setDecision] = useState<Decision>();
-  const [active, setActive] = useState(false);
+  const [active, setActive] = useState(true);
   const [last, setLast] = useState("");
   const [settings, setSettings] = useState(defaults);
-  const [plan, setPlan] = useState<Estimate | null>(null);
-  const [demo, setDemo] = useState(false);
+  const [plan, setPlan] = useState<Estimate | null>(() =>
+    optimize(sampleProject, defaults),
+  );
+  const [demo, setDemo] = useState(true);
   const questions = review(data, decision ?? "complete").clarificationQuestions;
   function start(value: string) {
     setBusy(value);
@@ -115,11 +127,11 @@ export default function Home() {
     const stock = key === "availableOffcuts";
     const rows = data[key];
     return (
-      <section className="card list">
+      <section className={stock ? "card list stock" : "card list cut-list"}>
         <div className="flex items-center justify-between">
           <h2>
             {stock ? <Boxes /> : <Scissors />}
-            {stock ? "Available offcuts" : "Required pieces"}{" "}
+            {stock ? "Leftover stock" : "Cut list"}{" "}
             <span className="count">{rows.length}</span>
           </h2>
           <button
@@ -272,7 +284,9 @@ export default function Home() {
                           </select>
                         </td>
                         <td className={status === "Compatible" ? "ok" : "warn"}>
-                          {status}
+                          {plan?.chosen.boards.some((b) => b.row === i + 1)
+                            ? "In use"
+                            : status}
                         </td>
                       </>
                     ) : (
@@ -310,12 +324,15 @@ export default function Home() {
     );
   }
   return (
-    <>
+    <div className="ply-workspace">
       <header>
         <div className="wrap flex items-center justify-between">
           <div className="brand">
             <Layers3 strokeWidth={2.4} />
             PlyPilot
+          </div>
+          <div className="workspace-tab" aria-current="page">
+            Workspace
           </div>
           <label className="language">
             <Globe size={16} />
@@ -332,235 +349,254 @@ export default function Home() {
           </label>
         </div>
       </header>
-      <main className="wrap">
+      <main className="workspace-main">
         <div className="heading flex justify-between items-center">
-          <h1>Cutting workspace</h1>
-          <button
-            disabled={!!busy}
-            className="link"
-            onClick={() => {
-              setPlan(null);
-              setSettings(defaults);
-              setDemo(false);
-              setData(empty);
-              setActive(false);
-              setDecision(undefined);
-              setText("");
-              setLast("");
-              setError("");
-            }}
-          >
-            <RotateCcw size={16} />
-            Reset project
-          </button>
+          <div className="workspace-title">
+            <h1>{demo ? "Wardrobe panels" : "Cutting workspace"}</h1>
+            {demo && <span>Sample project</span>}
+          </div>
+          <div className="workspace-actions">
+            <button
+              disabled={!!busy}
+              className="link"
+              onClick={() => {
+                setPlan(null);
+                setSettings(defaults);
+                setDemo(false);
+                setData(empty);
+                setActive(false);
+                setDecision(undefined);
+                setText("");
+                setLast("");
+                setError("");
+              }}
+            >
+              <RotateCcw size={16} />
+              Reset project
+            </button>
+            <button
+              className="export-button"
+              disabled={!plan?.chosen.complete}
+              onClick={() => window.print()}
+            >
+              <Download size={17} /> Export plan
+            </button>
+          </div>
         </div>
-        <div className="demo-actions">
-          <button
-            disabled={!!busy}
-            onClick={() => {
-              setSettings(defaults);
-              setText("");
-              setLast("");
-              setDemo(true);
-              update(example);
-            }}
-          >
-            Load local example
-          </button>
-          {demo && (
-            <>
-              <small>Sample job · editable estimates</small>
-              {!data.availableOffcuts.length && (
+        <div className="workspace-columns">
+          <aside className="workspace-sidebar" aria-label="Cutting inputs">
+            <div className="demo-actions">
+              <button
+                disabled={!!busy}
+                onClick={() => {
+                  setSettings(defaults);
+                  setText("");
+                  setLast("");
+                  setDemo(true);
+                  update(example);
+                }}
+              >
+                Load local example
+              </button>
+              {demo && (
+                <>
+                  {!data.availableOffcuts.length && (
+                    <button
+                      disabled={!!busy}
+                      onClick={() =>
+                        update({
+                          ...data,
+                          availableOffcuts: [sampleOffcut],
+                        })
+                      }
+                    >
+                      Add 48 × 24 inch offcut
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+            <section className="card request">
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <h2>{active ? "Update requirements" : "Describe your cuts"}</h2>
                 <button
+                  className="link"
                   disabled={!!busy}
                   onClick={() =>
-                    update({
-                      ...data,
-                      availableOffcuts: [
-                        {
-                          length: 48,
-                          width: 24,
-                          quantity: 1,
-                          unit: "inch",
-                          material: "plywood",
-                          thicknessMm: 18,
-                        },
-                      ],
-                    })
+                    setText(
+                      active && data.availableOffcuts.length
+                        ? "Arre purana wala 18 mm nahi, 12 mm ka hai."
+                        : sample,
+                    )
                   }
                 >
-                  Add 48 × 24 inch offcut
+                  <Sparkles size={15} />
+                  Try sample{" "}
+                  {active && data.availableOffcuts.length
+                    ? "correction"
+                    : "request"}
                 </button>
-              )}
-            </>
-          )}
-        </div>
-        <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
-          <section className="card request">
-            <div className="flex flex-wrap justify-between items-center gap-2">
-              <h2>{active ? "Update requirements" : "Describe your cuts"}</h2>
-              <button
-                className="link"
+              </div>
+              <textarea
+                maxLength={3000}
                 disabled={!!busy}
-                onClick={() =>
-                  setText(
-                    active && data.availableOffcuts.length
-                      ? "Arre purana wala 18 mm nahi, 12 mm ka hai."
-                      : sample,
-                  )
+                aria-label="Cutting request"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder={
+                  active
+                    ? "Add a piece or correct a measurement…"
+                    : "e.g. Mujhe 18 mm plywood mein 36 by 24 inch ke 4 pieces chahiye…"
                 }
-              >
-                <Sparkles size={15} />
-                Try sample{" "}
-                {active && data.availableOffcuts.length
-                  ? "correction"
-                  : "request"}
-              </button>
-            </div>
-            <textarea
-              maxLength={3000}
-              disabled={!!busy}
-              aria-label="Cutting request"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder={
-                active
-                  ? "Add a piece or correct a measurement…"
-                  : "e.g. Mujhe 18 mm plywood mein 36 by 24 inch ke 4 pieces chahiye…"
-              }
-            />
-            <div className="flex items-center flex-wrap justify-between gap-2">
-              <Voice
-                disabled={!!busy}
-                busy={start}
-                fail={setError}
-                send={async (file) => {
-                  const form = new FormData();
-                  form.append("file", file);
-                  form.append("language", language);
-                  const result = await call("transcribe", form);
-                  setText((t) => (t + " " + result.transcript).trim());
-                }}
               />
-              <small>Up to 30s · 5 MB</small>
-            </div>
-            <button
-              className="primary"
-              disabled={!!busy || !text.trim()}
-              onClick={extract}
-            >
-              {busy ? (
-                <>
-                  <LoaderCircle className="animate-spin" size={18} />
-                  {busy}…
-                </>
-              ) : (
-                <>
-                  {active ? "Update requirements" : "Extract requirements"}
-                  <ArrowRight size={18} />
-                </>
+              <div className="request-voice">
+                <Voice
+                  disabled={!!busy}
+                  busy={start}
+                  fail={setError}
+                  send={async (file) => {
+                    const form = new FormData();
+                    form.append("file", file);
+                    form.append("language", language);
+                    const result = await call("transcribe", form);
+                    setText((t) => (t + " " + result.transcript).trim());
+                  }}
+                />
+                <small>Up to 30s · 5 MB</small>
+              </div>
+              <button
+                className="primary"
+                disabled={!!busy || !text.trim()}
+                onClick={extract}
+              >
+                {busy ? (
+                  <>
+                    <LoaderCircle className="animate-spin" size={18} />
+                    {busy}…
+                  </>
+                ) : (
+                  <>
+                    {active ? "Update requirements" : "Extract requirements"}
+                    <ArrowRight size={18} />
+                  </>
+                )}
+              </button>
+              {error && (
+                <p role="alert" className="warn">
+                  {error}
+                </p>
               )}
-            </button>
-            {error && (
-              <p role="alert" className="warn">
-                {error}
-              </p>
+              {last && (
+                <details>
+                  <summary>Last request</summary>
+                  {last}
+                </details>
+              )}
+            </section>
+            {active && (
+              <section className="card summary">
+                <h2>Material</h2>
+                <fieldset disabled={!!busy} className="flex gap-4 flex-wrap">
+                  <label>
+                    Material
+                    <input
+                      value={data.material ?? ""}
+                      placeholder="Unknown"
+                      onChange={(e) =>
+                        update({ ...data, material: e.target.value || null })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Thickness (mm)
+                    <input
+                      type="number"
+                      value={data.thicknessMm ?? ""}
+                      placeholder="—"
+                      onChange={(e) =>
+                        update({
+                          ...data,
+                          thicknessMm: e.target.value
+                            ? Number(e.target.value)
+                            : null,
+                        })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Size unit
+                    <select
+                      value={data.unit ?? ""}
+                      onChange={(e) =>
+                        update(changeUnit(data, e.target.value as Unit))
+                      }
+                    >
+                      <option disabled value="">
+                        Unknown
+                      </option>
+                      {Object.keys(units).map((u) => (
+                        <option key={u}>{u}</option>
+                      ))}
+                    </select>
+                  </label>
+                </fieldset>
+                <div role="status">
+                  {questions.length ? (
+                    <p className="warn">
+                      <TriangleAlert size={17} />
+                      {questions.join(" ")}
+                    </p>
+                  ) : (
+                    <p className="ok">
+                      <CheckCircle2 size={17} />
+                      {decision === "correction"
+                        ? "Correction applied"
+                        : "Required measurements complete"}
+                    </p>
+                  )}
+                  {data.availableOffcuts.map((o, i) => {
+                    const status = compatibility(data, o);
+                    return status !== "Compatible" &&
+                      status !== "Check material" ? (
+                      <p className="warn" key={i}>
+                        Offcut {i + 1} cannot be used. {status}.
+                      </p>
+                    ) : null;
+                  })}
+                </div>
+              </section>
             )}
-            {last && (
-              <details>
-                <summary>Last request</summary>
-                {last}
-              </details>
+            {table("requiredPieces")}
+            {table("availableOffcuts")}
+            <Planner
+              data={data}
+              settings={settings}
+              disabled={!!busy}
+              onChange={(s) => {
+                setSettings(s);
+                setPlan(null);
+              }}
+              setPlan={setPlan}
+            />
+          </aside>
+          <div className="workspace-canvas">
+            {plan ? (
+              <Layout plan={plan} settings={settings} data={data} />
+            ) : (
+              <>
+                <div className="canvas-toolbar">
+                  <h2>Cutting layout</h2>
+                </div>
+                <Drawing data={data} />
+                <p className="canvas-empty-note">
+                  Review the sizes, then optimize to see the sheet layout and
+                  purchase estimate.
+                </p>
+              </>
             )}
-          </section>
-          <Drawing data={data} />
+          </div>
         </div>
-        {active && (
-          <section className="card summary">
-            <fieldset disabled={!!busy} className="flex gap-4 flex-wrap">
-              <label>
-                Material
-                <input
-                  value={data.material ?? ""}
-                  placeholder="Unknown"
-                  onChange={(e) =>
-                    update({ ...data, material: e.target.value || null })
-                  }
-                />
-              </label>
-              <label>
-                Thickness (mm)
-                <input
-                  type="number"
-                  value={data.thicknessMm ?? ""}
-                  placeholder="—"
-                  onChange={(e) =>
-                    update({
-                      ...data,
-                      thicknessMm: e.target.value
-                        ? Number(e.target.value)
-                        : null,
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Size unit
-                <select
-                  value={data.unit ?? ""}
-                  onChange={(e) =>
-                    update(changeUnit(data, e.target.value as Unit))
-                  }
-                >
-                  <option disabled value="">
-                    Unknown
-                  </option>
-                  {Object.keys(units).map((u) => (
-                    <option key={u}>{u}</option>
-                  ))}
-                </select>
-              </label>
-            </fieldset>
-            <div role="status">
-              {questions.length ? (
-                <p className="warn">
-                  <TriangleAlert size={17} />
-                  {questions.join(" ")}
-                </p>
-              ) : (
-                <p className="ok">
-                  <CheckCircle2 size={17} />
-                  {decision === "correction"
-                    ? "Correction applied"
-                    : "Required measurements complete"}
-                </p>
-              )}
-              {data.availableOffcuts.map((o, i) => {
-                const status = compatibility(data, o);
-                return status !== "Compatible" &&
-                  status !== "Check material" ? (
-                  <p className="warn" key={i}>
-                    Offcut {i + 1} cannot be used. {status}.
-                  </p>
-                ) : null;
-              })}
-            </div>
-          </section>
-        )}
-        {table("requiredPieces")}
-        {table("availableOffcuts")}
-        <Planner
-          data={data}
-          settings={settings}
-          disabled={!!busy}
-          onChange={(s) => {
-            setSettings(s);
-            setPlan(null);
-          }}
-          plan={plan}
-          setPlan={setPlan}
-        />
       </main>
-    </>
+    </div>
   );
 }

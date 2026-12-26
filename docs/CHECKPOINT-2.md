@@ -2,7 +2,7 @@
 
 ## Reproduce the three decisions
 
-Run the local app, load the local example, then confirm and plan cuts. Add the sample offcut, plan again, edit its thickness to 12 mm and plan a third time. Reset clears the layout. The example uses 96 × 48 inch sheets at ₹2,400, zero trim, a 3 mm blade kerf and locked grain.
+Run the local app and choose **Load local example**, then **Optimize layout**. Add the sample offcut, optimize again, edit its thickness to 12 mm and optimize a third time. **Reset project** clears the layout. The example uses 96 × 48 inch sheets at ₹2,400, zero trim, a 3 mm blade kerf and locked grain.
 
 | Existing plywood | Sheets to buy | New spend | Spend avoided | Utilization |
 | --- | ---: | ---: | ---: | ---: |
