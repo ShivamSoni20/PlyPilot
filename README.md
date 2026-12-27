@@ -4,7 +4,9 @@
 
 Shivam Soni · Sarvam AI Year-End Hackathon 2026 · Save More Money
 
-A carpenter may describe several sizes in Hinglish, count pieces in Hindi and remember an old sheet halfway through the conversation. A single thickness correction can make that sheet unsuitable. PlyPilot turns the conversation into a cutting list and flags those conflicts before anyone starts cutting.
+PlyPilot helps carpenters and furniture workshops turn typed or spoken measurements into a cutting plan and purchase estimate. It supports Hindi, Hinglish and English, checks whether leftover plywood matches the job, and shows how a thickness correction changes the plan.
+
+**Published URL** · [Open PlyPilot on Vercel](https://plypilot-5ffqiq9sn-shivamsoni212s-projects.vercel.app) · This deployment currently requires Vercel SSO; public access is pending.
 
 ## Final release
 
