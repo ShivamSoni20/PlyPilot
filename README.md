@@ -12,7 +12,7 @@
 
 [Open workspace](https://plypilot-five.vercel.app/workspace) · [Try the sample](#try-the-wardrobe-job) · [Architecture](#architecture) · [Local setup](#local-setup)
 
-[![PlyPilot workspace showing the wardrobe cut list, board layouts and purchase estimate](docs/workspace.png)](https://plypilot-five.vercel.app/workspace)
+[![PlyPilot – Less waste. More woodwork. The sample reuses an offcut to save ₹2,400 on plywood.](docs/workspace.png)](https://plypilot-five.vercel.app/workspace)
 
 </div>
 
