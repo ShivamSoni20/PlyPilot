@@ -1,4 +1,6 @@
 @import "tailwindcss";
+
+@scope (.ply-workspace) {
 .row-note {
   display: block;
   color: #963e18;
@@ -162,18 +164,6 @@ td select {
   .metrics {
     print-color-adjust: exact;
   }
-}
-:root {
-  --green: #134f40;
-  --line: #dadcd2;
-  --muted: #636d66;
-}
-body {
-  background: #f6f5ef;
-  color: #192e27;
-  font:
-    15px Arial,
-    sans-serif;
 }
 .wrap {
   width: min(1140px, 92%);
@@ -465,4 +455,5 @@ main {
   .request {
     gap: 14px;
   }
+}
 }

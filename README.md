@@ -16,7 +16,7 @@ Select a piece to find its cut-list row. Choose **Show cutting sequence** to che
 
 ## Checkpoint 2 · Plan a purchase
 
-Run `npm ci --legacy-peer-deps` and `npm run dev`. Open http://localhost:3000. The local planner works without an API key. Voice and AI extraction use the server key described below.
+Run `npm ci --legacy-peer-deps` and `npm run dev`. Open [PlyPilot](http://localhost:3000) and choose **Open workspace**. You can also go straight to [the workspace](http://localhost:3000/workspace). The local planner works without an API key. Voice and AI extraction use the server key described below.
 
 1. The workspace opens with a labelled wardrobe sample and a calculated layout. Choose **Reset project** to start an empty cut list, or **Load local example** to try the example without an offcut.
 2. Check the sheet size, blade kerf and price. Allow rotation only if grain direction permits. Click **Optimize layout**.

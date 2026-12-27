@@ -23,3 +23,4 @@
 - Group edits into up to 30 in-memory changes with undo, redo, restore and draft discard.
 - Link keyboard and touch selection across diagrams and cut rows. Review verified guillotine strokes with kerf and board coordinates.
 - Run the local wardrobe demonstration, correct the offcut thickness and undo the purchase increase. See [Checkpoint 3](docs/CHECKPOINT-3.md).
+- Add the landing page at the root URL with a mobile menu, sample walkthrough and links to the live cutting workspace.

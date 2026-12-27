@@ -1,3 +1,4 @@
+@scope (.ply-workspace) {
 /* Plan review and version controls */
 .revisions {
   background: white;
@@ -254,7 +255,7 @@
 .cut-list tbody tr {
   cursor: pointer;
 }
-.ply-workspace :focus-visible {
+:scope :focus-visible {
   outline: 3px solid #ce6b27;
   outline-offset: 2px;
 }
@@ -320,10 +321,10 @@
   .workspace-canvas .metrics strong {
     margin-top: 0;
   }
-  .ply-workspace :is(button, select, input:not([type="checkbox"]), summary) {
+  :scope :is(button, select, input:not([type="checkbox"]), summary) {
     min-height: 44px;
   }
-  .ply-workspace .workspace-sidebar .record {
+  :scope .workspace-sidebar .record {
     min-height: 66px;
   }
   .workspace-canvas .canvas-toolbar {
@@ -355,26 +356,26 @@
   .sequence-actions select {
     max-width: 125px;
   }
-  .ply-workspace .workspace-title,
-  .ply-workspace .workspace-actions,
-  .ply-workspace .heading {
+  :scope .workspace-title,
+  :scope .workspace-actions,
+  :scope .heading {
     flex-wrap: wrap;
     min-width: 0;
   }
-  .ply-workspace .workspace-actions button {
+  :scope .workspace-actions button {
     padding: 8px;
   }
   .board-scroll {
     max-width: 100%;
     overscroll-behavior-inline: contain;
   }
-  .ply-workspace .workspace-sidebar input,
-  .ply-workspace .workspace-sidebar textarea {
+  :scope .workspace-sidebar input,
+  :scope .workspace-sidebar textarea {
     font-size: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ply-workspace * {
+  :scope * {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
@@ -409,4 +410,5 @@
   .workspace-canvas .metrics {
     print-color-adjust: exact;
   }
+}
 }

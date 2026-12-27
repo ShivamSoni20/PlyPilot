@@ -4,7 +4,7 @@ A carpenter may remember the thickness of a leftover panel only after seeing a p
 
 ## Try the local order
 
-Run `npm run dev` after the [local setup](../README.md). The opening workspace shows a sample with matching stock. Select **Load local example** to start the recording with an empty stock list. The job requires four 45 × 22 inch panels and two 22 × 22 inch squares in 18 mm plywood. New sheets measure 96 × 48 inches and cost ₹2,400 each. Kerf is 3 mm and rotation is off.
+Run `npm run dev` after the [local setup](../README.md). Choose **Open workspace** or visit `/workspace` directly. The workspace shows a sample with matching stock. Select **Load local example** to start the recording with an empty stock list. The job requires four 45 × 22 inch panels and two 22 × 22 inch squares in 18 mm plywood. New sheets measure 96 × 48 inches and cost ₹2,400 each. Kerf is 3 mm and rotation is off.
 
 | Action | New sheets | Offcuts used | Purchase | Savings vs new only | Placed |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -36,7 +36,7 @@ The local correction applies an indexed thickness edit through the existing resp
 
 The Checkpoint 2 baseline passed 54 tests. Checkpoint 3 passed 74 tests in six Vitest files. Run `npm run lint`, `npm run typecheck`, `npm run test` and `npm run build`. The tests cover planner geometry, corrupt strokes, correction fixtures, immutable versions, branching, restoration, unit conversion, exclusions and suppressed financial results.
 
-Browser checks used Playwright at 360, 390, 768 and 1440 CSS pixels. They covered the three demo states, manual thickness edits, partial plans, comparison, undo and redo, and page width. Desktop checks also exercised keyboard selection, zoom, cut navigation, history restoration and reset. Voice correction tests used fixtures with the real merge logic. Live service availability and microphone quality require a separate device check.
+Browser checks used Playwright at 360, 390, 768 and 1440 CSS pixels. The landing walkthrough, FAQ, mobile menu and workspace links were verified at their supported widths. Both routes passed without browser errors or page-level overflow. They covered the three demo states, manual thickness edits, partial plans, comparison, undo and redo, and page width. Desktop checks also exercised keyboard selection, zoom, cut navigation, history restoration and reset. Voice correction tests used fixtures with the real merge logic. Live service availability and microphone quality require a separate device check.
 
 ## Limits and next checkpoint
 

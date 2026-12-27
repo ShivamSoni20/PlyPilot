@@ -1,6 +1,6 @@
 # PlyPilot architecture
 
-The App Router page owns a single in-memory cutting list. Manual edits and model updates pass through the same strict Zod project schema. Reset clears the transcript, context, rows and warnings. Reload starts a new session.
+The landing page at `/` introduces the workflow and links to `/workspace`. Its illustrated walkthrough runs locally. The workspace route owns a single in-memory cutting list. Manual edits and model updates pass through the same strict Zod project schema. Reset clears the transcript, context, rows and warnings. Reload starts a new session.
 
 ## Request lifecycle
 
