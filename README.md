@@ -1,103 +1,117 @@
+<div align="center">
+
+<img src="src/app/icon.svg" width="68" alt="PlyPilot logo">
+
 # PlyPilot
 
-**Voice and manual plywood purchase planning for Indian workshops**
+**Speak your cut list in Hindi, Hinglish or English. See which plywood scraps fit and how many new sheets to buy.**
 
-Shivam Soni · Sarvam AI Year-End Hackathon 2026 · Save More Money
+[![Live demo](https://img.shields.io/badge/Live_demo-Vercel-075637)](https://plypilot-five.vercel.app/)
+![Track](https://img.shields.io/badge/Sarvam_AI_Hackathon_2026-Save_More_Money-c65c21)
+![Stack](https://img.shields.io/badge/Next.js-TypeScript-234436)
 
-PlyPilot helps carpenters and furniture workshops turn typed or spoken measurements into a cutting plan and purchase estimate. It supports Hindi, Hinglish and English, checks whether leftover plywood matches the job, and shows how a thickness correction changes the plan.
+[Open workspace](https://plypilot-five.vercel.app/workspace) · [Try the sample](#try-the-wardrobe-job) · [Architecture](#architecture) · [Local setup](#local-setup)
 
-**Published URL** · [Open PlyPilot on Vercel](https://plypilot-five.vercel.app).
+[![PlyPilot workspace showing the wardrobe cut list, board layouts and purchase estimate](docs/workspace.png)](https://plypilot-five.vercel.app/workspace)
 
-## Final release
+</div>
 
-Use **Print / Save PDF** to export the confirmed purchase estimate, cut list, excluded stock and labelled boards as an A4 plan. Open **Spoken purchase summary** to generate a Bulbul readback in the selected speech language. The displayed text remains available alongside the audio.
+## Try the wardrobe job
 
-The [build plan](docs/FINAL-BUILD-PLAN.md), [test plan](docs/FINAL-TEST-PLAN.md) and [release verification](docs/RELEASE-VERIFICATION.md) track deployment and the first-time workshop test.
+A carpenter needs four 45 × 22 inch panels and two 22 × 22 inch squares. Both squares fit on a leftover 48 × 24 inch board. But is it thick enough?
 
-## Checkpoint 3 · Review a correction
+Open the [workspace](https://plypilot-five.vercel.app/workspace) and try these controls in order. The sample runs without microphone access or AI credits.
 
-Choose **Load local example**, **Add 48 × 24 inch offcut**, then **Apply 12 mm correction**. All six parts still fit, but the thinner stock no longer meets the 18 mm requirement. **Compare plans** shows which two squares moved to a new sheet and why the estimate rose by ₹2,400. **Undo** restores the one-sheet order.
+| Action | New sheets | Estimated purchase | What changed |
+| --- | ---: | ---: | --- |
+| **Load local example** | 2 | ₹4,800 | Start with new stock only. |
+| **Add 48 × 24 inch offcut** | 1 | ₹2,400 | Both squares move to the matching offcut. |
+| **Apply 12 mm correction** | 2 | ₹4,800 | The offcut is too thin for the 18 mm job. |
+| **Undo** | 1 | ₹2,400 | Restore the matching board and previous layout. |
 
-Editing a measurement, request or sheet setting hides the old estimate. Use **Optimize layout** to confirm the draft, or **Discard draft** to return to the last plan. **History** keeps the latest 30 confirmed changes in this tab. Reset or reload clears them.
+The example uses 96 × 48 inch sheets at ₹2,400 each, a 3 mm blade cut and no rotation. Savings compare the estimated purchase with the same job using only new sheets. They exclude labour and the original cost of leftover stock.
 
-Select a piece to find its cut-list row. Choose **Show cutting sequence** to check the recorded cuts and blade allowance. See the [Checkpoint 3 demo and verification notes](docs/CHECKPOINT-3.md).
+## What PlyPilot does
 
-## Checkpoint 2 · Plan a purchase
-
-Run `npm ci --legacy-peer-deps` and `npm run dev`. Open [PlyPilot](http://localhost:3000) and choose **Open workspace**. You can also go straight to [the workspace](http://localhost:3000/workspace). The local planner works without an API key. Voice and AI extraction use the server key described below.
-
-1. The workspace opens with a labelled wardrobe sample and a calculated layout. Choose **Reset project** to start an empty cut list, or **Load local example** to try the example without an offcut.
-2. Check the sheet size, blade kerf and price. Allow rotation only if grain direction permits. Click **Optimize layout**.
-3. For the example without an offcut, add the 48 × 24 inch offcut and plan again. Compare the new sheet count with the new-only estimate. Edit the offcut thickness to 12 mm and recalculate.
-
-| Example stock | Sheets to buy | Spend | Estimated spend avoided |
-| --- | ---: | ---: | ---: |
-| No offcut | 2 | ₹4,800 | ₹0 |
-| One matching 18 mm offcut | 1 | ₹2,400 | ₹2,400 |
-| Same offcut at 12 mm | 2 | ₹4,800 | ₹0 |
-
-The example needs four 45 × 22 and two 22 × 22 inch panels in 18 mm plywood. With 96 × 48 inch sheets at ₹2,400 each, 3 mm kerf and rotation off, the matching offcut takes both squares. That reduces the purchase from two sheets to one and saves ₹2,400. The planner compares several rectangular cutting orders and checks each cut. A perfect edge fit needs no cut. Any trim requires room for a full blade width. This estimate may miss a better layout.
-
-Apply or clear a draft before planning. If a request is ambiguous, check the rows and confirm the sizes and quantities. You can leave price blank for a layout without costs.
-
-Each P label identifies a piece row and copy. S labels identify new sheets and O labels identify offcut rows and copies. Click a piece or row to highlight all its copies. Zoom the board diagrams in the cutting layout. **Export plan** opens the browser print dialog, including its Save as PDF option. Any measurement or sheet setting change hides the estimate until confirmation. See [product requirements](docs/PRD.md) and [checkpoint evidence](docs/CHECKPOINT-2.md).
-
-## Checkpoint 1 · Capture
-
-Record a short request, upload audio or type it. Choose Hinglish, Hindi or English for speech. Review the transcript and extract the measurements. Edit the tables directly or submit another instruction against the current list. The preview shows individual rectangles. Reset clears the current session.
-
-| Server integration | Role |
+| Workflow | What you can do |
 | --- | --- |
-| Saaras v4 | Transcription and code-mixed speech |
-| Sarvam 105B | JSON measurement extraction and row corrections |
-| Sarvam Prism Decisions | Request classification and clarification prompts |
-| Bulbul v4 Flash | Spoken purchase summaries in English, Hindi and Hinglish |
+| Capture measurements | Record speech, upload audio, type a request or edit rows manually. Review the transcript before extraction. |
+| Check stock | Inspect missing sizes and see why a board with the wrong material or thickness was excluded. |
+| Plan cuts | Set sheet size, price, blade width and rotation. Choose **Optimize layout** and inspect the labelled boards. |
+| Review changes | Select a part to find its row, zoom in, replay cuts and compare confirmed versions. Undo, redo or restore a version from history. |
+| Take the plan to the workshop | Generate a spoken purchase summary or use **Print / Save PDF** for an A4 cut list and board drawings. |
 
-The Next.js App Router runs the official sarvamai JavaScript SDK on the server. Zod validates requests, extracted measurements and decisions. TypeScript rules check material and thickness. React, Tailwind CSS and Lucide render the workspace. See [architecture](ARCHITECTURE.md) for the request lifecycle and [release notes](CHANGELOG.md) for scope.
+## Spoken requests
 
-## Run locally
+Choose the speech language in the workspace. The interface is in English. Use **Reset project** for a blank job.
 
-Use Node.js 22.14 or later in the Node 22 line and npm. From a fresh checkout run
+> **Hindi** — मुझे 18 मिमी प्लाईवुड के 36 बाई 24 इंच के चार टुकड़े चाहिए।
+>
+> **Hinglish** — Bhai, 45 by 22 inch ke chaar pieces chahiye aur 22 by 22 inch ke do pieces. Sab 18 mm plywood mein chahiye. Mere paas 48 by 24 inch ka 18 mm purana plywood bhi pada hai.
+>
+> **Follow-up** — Arre purana wala 18 mm nahi, 12 mm ka hai.
 
-~~~sh
-npm ci --legacy-peer-deps
-cp .env.example .env.local
+After the follow-up, check that only the offcut thickness changed. All six required pieces should remain. Confirm the revised layout to refresh the estimate.
+
+## Architecture
+
+~~~mermaid
+flowchart TD
+  A[Voice or upload] --> B[Saaras transcription]
+  B --> C[Editable request]
+  C --> D[105B extraction and Prism classification]
+  D --> E[Zod validation and review]
+  E --> F[Editable cut list and offcuts]
+  G[Manual entry] --> F
+  F --> H[Compatibility and placement checks]
+  H --> I[Compare with new sheets only]
+  I --> J[Confirmed plan and A4 export]
+  I --> K[Optional Bulbul readback]
 ~~~
 
-In Windows PowerShell use Copy-Item .env.example .env.local for the second command. Set SARVAM_API_KEY in .env.local or the server environment. Next.js also loads an existing .env. Restart the server after editing credentials. Keep the key private. Manual editing works offline. Speech and extraction require an active Sarvam account with model access and credits.
+Next.js route handlers call the official Sarvam JavaScript SDK. The TypeScript planner runs in the browser, compares rectangular cutting orders and checks placements against board boundaries and blade width. React, Tailwind CSS and Lucide render the controls and SVG layouts.
+
+## Sarvam AI stack
+
+| Model | Role |
+| --- | --- |
+| `saaras:v4` | Transcribes speech, including code-mixed requests. |
+| `sarvam-105b` | Extracts structured measurements and applies follow-up edits. |
+| `sarvam-prism` | Classifies requests to guide clarification and review. |
+| `bulbul:v4-flash` | Reads confirmed sheet counts, purchase estimates and savings aloud. |
+
+## Local setup
+
+Use Node.js 22.14 or later in the 22.x line and npm.
 
 ~~~sh
+git clone https://github.com/ShivamSoni20/PlyPilot.git
+cd PlyPilot
+npm ci --legacy-peer-deps
 npm run dev
 ~~~
 
-Open http://localhost:3000 and allow microphone access. Remote microphone capture requires HTTPS. Audio files must be decodable by your browser, up to 5 MB and 30 seconds. The browser converts audio to WAV. Review speech recognition before extraction. Submitted speech and text go to Sarvam and can consume credits.
+Open [localhost:3000](http://localhost:3000). Manual planning works without credentials. For AI features, copy `.env.example` to `.env.local`, set `SARVAM_API_KEY` and restart the server. Keep the key on the server. Live calls require model access and may consume credits.
 
-## Try a request
-
-**Hindi** — मुझे 18 मिमी प्लाईवुड के 36 बाई 24 इंच के चार टुकड़े चाहिए।
-
-**Hinglish** — Bhai, 45 by 22 inch ke chaar pieces chahiye aur 22 by 22 inch ke do pieces. Sab 18 mm plywood mein chahiye. Mere paas 48 by 24 inch ka 18 mm purana plywood bhi pada hai.
-
-**Follow-up** — Arre purana wala 18 mm nahi, 12 mm ka hai.
-
-Check that only the existing board changes and its thickness warning appears. Confirm extracted values before using them. The models can misinterpret units and references.
-
-## Quality checks
+## Testing
 
 ~~~sh
 npm run lint
 npm run typecheck
-npm run test
+npm test
 npm run build
 npm start
 ~~~
 
-Vitest runs isolated fixtures without a key. For live checks use the examples above and upload a short speech clip. Compare the editable transcript, rows, units and warnings with the source request.
+Vitest uses isolated fixtures. For a live check, repeat the wardrobe job with speech and compare the extracted sizes, corrected stock and totals with the example above. See the [full test plan](docs/FINAL-TEST-PLAN.md) and [verification notes](docs/RELEASE-VERIFICATION.md).
 
-## Limits and next checkpoints
+## Privacy and workshop limits
 
-The current tab holds one material and thickness, up to 40 rows per table, 200 pieces and 100 physical offcuts. Display unit changes convert sizes. Settings and layouts stay in the browser. A deterministic heuristic estimates purchases and may miss a better arrangement. Review stock and grain, verify dimensions and account for edge trim before cutting.
+- Microphone capture requires permission and HTTPS or localhost. Uploads must be browser-decodable, up to 5 MB and 30 seconds. Submitted audio, extraction requests and readback text are processed through the server and Sarvam.
+- History holds up to 30 confirmed versions in the current tab. Reset or reload clears them. Save a PDF before leaving.
+- Each job supports one material and thickness, 40 rows per table, 200 parts and 100 physical offcuts. Leave the price blank for a layout without costs.
+- The planner may miss a better arrangement. Check stock condition, grain direction, edge trim and dimensions before cutting.
 
-The workspace interface is in English. Speech input and purchase readback support English, Hindi and Hinglish. Workshop feedback requires a first-time participant.
+Built by [Shivam Soni](https://github.com/ShivamSoni20) for the **Sarvam AI Year-End Hackathon 2026** · Save More Money
 
-[Official documentation](https://docs.sarvam.ai/) · [Speech](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/overview) · [Chat](https://docs.sarvam.ai/api/token-factory/chat-completions) · [Decisions](https://docs.sarvam.ai/api/token-factory/decisions-api)
+[Product requirements](docs/PRD.md) · [Architecture notes](ARCHITECTURE.md) · [Changelog](CHANGELOG.md)

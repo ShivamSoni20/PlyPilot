@@ -23,6 +23,9 @@
     overflow-wrap: anywhere;
     print-color-adjust: exact;
   }
+  .print-plan > header {
+    display: block;
+  }
   .print-plan h1 {
     font-size: 20pt;
   }
