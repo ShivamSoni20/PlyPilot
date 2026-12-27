@@ -23,7 +23,17 @@ export async function extract(input:Input){
     },retry ? {...options,timeoutInSeconds:10} : options);
     try {
       const content=z.string().min(1).parse(response.choices[0]?.message.content);
-      return applyEdit(input,JSON.parse(content.trim().replace(/^\x60{3}(json)?|\x60{3}$/gi,"")));
+      const result=applyEdit(input,JSON.parse(content.trim().replace(/^\x60{3}(json)?|\x60{3}$/gi,"")));
+      // Separate spoken panel units from thickness only when every new row
+      // matches a literal inch pair, with no conversion or inherited edits.
+      if (!input.previous && result.unit === "mm") {
+        const pairs = [...input.text.matchAll(/(?<![\d.])(\d+(?:\.\d+)?)\s*(?:by|बाई|x|×)\s*(\d+(?:\.\d+)?)\s*(?:inches\b|inch\b|इंच)/gi)];
+        const rows = [...result.requiredPieces, ...result.availableOffcuts];
+        if (pairs.length && pairs.length === rows.length && rows.every((row,i) =>
+          row.length === Number(pairs[i][1]) && row.width === Number(pairs[i][2])
+        )) result.unit = "inch";
+      }
+      return result;
     } catch(error) {
       if(retry || !(error instanceof SyntaxError || error instanceof z.ZodError)) throw error;
     }

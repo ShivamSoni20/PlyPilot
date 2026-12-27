@@ -32,3 +32,14 @@ it("does not retry provider failures", async () => {
   await expect(extract(input)).rejects.toMatchObject({statusCode: 429});
   expect(complete).toHaveBeenCalledTimes(1);
 });
+
+it("distinguishes Hindi inch pairs from thickness without relabelling converted values", async () => {
+  const text = "18 मिलीमीटर प्लाईवुड में 45 बाई 22 इंच के चार टुकड़े";
+  for (const [length, width, unit] of [[45, 22, "inch"], [1143, 558.8, "mm"]] as const) {
+    complete.mockReset().mockResolvedValue(reply({
+      material: "plywood", thicknessMm: 18, unit: "mm",
+      requiredPieces: [{index: 0, length, width, quantity: 4}],
+    }));
+    expect(await extract({text})).toMatchObject({unit, thicknessMm: 18});
+  }
+});
