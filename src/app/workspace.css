@@ -421,3 +421,31 @@
   }
 }
 }
+
+.ply-workspace .project-start {
+  margin: 0 auto;
+  padding: clamp(32px, 9vh, 96px) 20px;
+  max-width: 850px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+.project-start > :is(h1, p) { grid-column: 1 / -1; }
+.project-start h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.1; }
+.project-start h2 { font-size: 22px; }
+.project-start p { color: #47594d; line-height: 1.5; margin: 0 0 8px; }
+.project-start section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(18px, 3vw, 30px);
+  border: 1px solid #d3dbcf;
+  border-radius: 16px;
+  background: white;
+}
+.project-start section:first-of-type { background: #eef5e9; border-color: #a2ba9b; }
+.project-start section > svg { color: #216148; }
+.project-start button { margin-top: auto; justify-content: center; min-height: 46px; }
+.ply-workspace .workspace-actions .new-job { background: #073e2c; color: white; }
+.ply-workspace .workspace-actions .export-button { background: white; color: #073e2c; }
+.ply-workspace .workspace-actions .export-button:hover { background: #eef5e9; }

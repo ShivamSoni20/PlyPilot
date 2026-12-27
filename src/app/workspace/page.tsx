@@ -5,7 +5,7 @@ import {
   ArrowRight,
   Download,
   Globe,
-  RotateCcw,
+  FolderOpen,
   Sparkles,
   Layers3,
   Scissors,
@@ -37,7 +37,6 @@ import {
   demoCorrection,
   correction,
   sampleOffcut,
-  sampleProject,
 } from "@/lib/demo";
 import {
   createHistory,
@@ -81,25 +80,68 @@ async function call(path: string, body: FormData | string) {
   }
   return result;
 }
+type Mode = "blank" | "sample";
+
 export default function Home() {
+  const [session, setSession] = useState<{ mode: Mode; id: number }>();
+  function open(mode: Mode) {
+    setSession((previous) => ({ mode, id: (previous?.id ?? 0) + 1 }));
+  }
+
+  if (session) return <Editor key={session.id} sampleMode={session.mode === "sample"} open={open} />;
+
+  return (
+    <div className="ply-workspace">
+      <header>
+        <div className="wrap flex items-center">
+          <Link className="brand" href="/" aria-label="PlyPilot home">
+            <Layers3 /> PlyPilot
+          </Link>
+        </div>
+      </header>
+      <main className="project-start">
+        <h1>Plan your plywood cuts</h1>
+        <p>Start with your measurements or explore a finished example.</p>
+        <section>
+          <Scissors size={28} />
+          <h2>Your project</h2>
+          <p>Start with an empty cut list. Speak, type or add pieces by hand.</p>
+          <button className="export-button" onClick={() => open("blank")}>
+            <Plus size={18} /> Start New Project
+          </button>
+        </section>
+        <section>
+          <Boxes size={28} />
+          <h2>Wardrobe panels</h2>
+          <p>Try a sample with six pieces. Add leftover plywood to see how the cost changes.</p>
+          <button onClick={() => open("sample")}>
+            <FolderOpen size={18} /> Open Sample Project
+          </button>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) => void }) {
   const [language, setLanguage] = useState<SummaryInput["language"]>("mixed");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [requestError, setRequestError] = useState("");
-  const [data, setData] = useState<Project>(sampleProject);
+  const [data, setData] = useState<Project>(sampleMode ? example : empty);
   const [decision, setDecision] = useState<Decision>();
-  const [active, setActive] = useState(true);
+  const [active, setActive] = useState(sampleMode);
   const [last, setLast] = useState("");
   const [settings, setSettings] = useState(defaults);
   const [history, setHistory] = useState(() =>
-    confirmVersion(
+    sampleMode ? confirmVersion(
       createHistory(),
-      sampleProject,
+      example,
       defaults,
-      "initial",
+      "demo",
       Date.now(),
-    ),
+    ) : createHistory(),
   );
   const [pending, setPending] = useState(false);
   const [origin, setOrigin] = useState<ChangeSource>("manual");
@@ -109,7 +151,7 @@ export default function Home() {
   const previous = previousVersion(history);
   const plan = pending ? null : current?.plan;
   const [localEdit, setLocalEdit] = useState(false);
-  const [demo, setDemo] = useState(true);
+  const [demo, setDemo] = useState(sampleMode);
   const questions = review(data, decision ?? "complete").clarificationQuestions;
   const needsReview =
     decision === "ambiguous" ||
@@ -195,6 +237,12 @@ export default function Home() {
         e instanceof Error ? e.message : "Check measurements and try again.",
       );
     }
+  }
+  function switchProject(mode: Mode) {
+    if ((pending || active || history.entries.length || text.trim()) &&
+        !window.confirm("This will clear the current cut list and its history. Continue?")) return;
+    open(mode);
+    window.scrollTo(0, 0);
   }
   function local(next: Project, options = settings) {
     setDemo(true);
@@ -509,26 +557,16 @@ export default function Home() {
       <main className="workspace-main">
         <div className="heading flex justify-between items-center">
           <div className="workspace-title">
-            <h1>{demo ? "Wardrobe panels" : "Cutting workspace"}</h1>
-            {demo && <span>Sample project</span>}
+            <h1>{sampleMode ? "Wardrobe panels" : "Cutting workspace"}</h1>
+            {sampleMode && <span>Sample project</span>}
           </div>
           <div className="workspace-actions">
-            <button
-              disabled={!!busy}
-              className="link"
-              onClick={() => {
-                restore(createHistory());
-                setDemo(false);
-                setData(empty);
-                setActive(false);
-                setDecision(undefined);
-                setText("");
-                setLast("");
-                setError("");
-              }}
-            >
-              <RotateCcw size={16} />
-              Reset project
+            <button disabled={!!busy} className="new-job" onClick={() => switchProject("blank")}>
+              <Plus size={16} /> Start New Project
+            </button>
+            <button disabled={!!busy} onClick={() => switchProject("sample")}>
+              <FolderOpen size={16} />
+              {sampleMode ? "Restart Sample" : "Open Sample Project"}
             </button>
             <button
               className="export-button"
@@ -551,16 +589,8 @@ export default function Home() {
             className="workspace-sidebar"
             aria-label="Cutting inputs"
           >
-            <div className="demo-actions">
-              <button
-                disabled={!!busy || pending}
-                onClick={() => {
-                  local(example, defaults);
-                }}
-              >
-                Load local example
-              </button>
-              {demo && (
+            {sampleMode && demo && (
+              <div className="demo-actions">
                 <>
                   {!data.availableOffcuts.length && (
                     <button
@@ -597,12 +627,12 @@ export default function Home() {
                     </p>
                   )}
                 </>
-              )}
-            </div>
+              </div>
+            )}
             <section className="card request">
               <div className="flex flex-wrap justify-between items-center gap-2">
                 <h2>{active ? "Update requirements" : "Describe your cuts"}</h2>
-                <button
+                {sampleMode && <button
                   className="link"
                   disabled={!!busy}
                   onClick={() =>
@@ -618,7 +648,7 @@ export default function Home() {
                   {active && data.availableOffcuts.length
                     ? "correction"
                     : "request"}
-                </button>
+                </button>}
               </div>
               <textarea
                 maxLength={3000}

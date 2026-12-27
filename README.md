@@ -24,7 +24,7 @@ Open the [workspace](https://plypilot-five.vercel.app/workspace) and try these c
 
 | Action | New sheets | Estimated purchase | What changed |
 | --- | ---: | ---: | --- |
-| **Load local example** | 2 | ₹4,800 | Start with new stock only. |
+| **Open Sample Project** | 2 | ₹4,800 | Start with new stock only. |
 | **Add 48 × 24 inch offcut** | 1 | ₹2,400 | Both squares move to the matching offcut. |
 | **Apply 12 mm correction** | 2 | ₹4,800 | The offcut is too thin for the 18 mm job. |
 | **Undo** | 1 | ₹2,400 | Restore the matching board and previous layout. |
@@ -43,7 +43,7 @@ The example uses 96 × 48 inch sheets at ₹2,400 each, a 3 mm blade cut and no 
 
 ## Spoken requests
 
-Choose the speech language in the workspace. The interface is in English. Use **Reset project** for a blank job.
+Choose **Start New Project** for an empty cut list, then select the speech language. The interface is in English. **Open Sample Project** loads the wardrobe example in a separate session. Switching projects clears the current list and history after confirmation.
 
 > **Hindi** — मुझे 18 मिमी प्लाईवुड के 36 बाई 24 इंच के चार टुकड़े चाहिए।
 >
