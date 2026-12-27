@@ -16,3 +16,10 @@
 - Added common-scale SVG drawings, row selection, print estimates and three local example states.
 - Converted display units physically and invalidated layouts after edits.
 - Added speech timeout recovery, blank transcript handling and regression tests.
+
+## Checkpoint 3
+
+- Compare confirmed plans and inspect the changes in purchase cost, savings, sheet count, reuse, placement and utilization.
+- Group edits into up to 30 in-memory changes with undo, redo, restore and draft discard.
+- Link keyboard and touch selection across diagrams and cut rows. Review verified guillotine strokes with kerf and board coordinates.
+- Run the local wardrobe demonstration, correct the offcut thickness and undo the purchase increase. See [Checkpoint 3](docs/CHECKPOINT-3.md).

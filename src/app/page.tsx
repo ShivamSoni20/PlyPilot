@@ -26,7 +26,27 @@ import {
 } from "@/lib/measurements";
 import Voice from "@/components/Voice";
 import { Drawing } from "@/components/Drawing";
-import { Layout, Planner } from "@/components/Planner";
+import { Planner } from "@/components/Planner";
+import { PlanReview } from "@/components/PlanReview";
+import { HistoryBar, type HistoryAction } from "@/components/Review";
+import {
+  demoCorrection,
+  correction,
+  sampleOffcut,
+  sampleProject,
+} from "@/lib/demo";
+import {
+  createHistory,
+  confirmVersion,
+  currentVersion,
+  previousVersion,
+  isCurrentVersion,
+  undoVersion,
+  redoVersion,
+  restoreVersion,
+  type ChangeSource,
+  type HistoryState,
+} from "@/lib/history";
 import {
   defaults,
   example,
@@ -35,19 +55,9 @@ import {
   type Unit,
 } from "@/lib/planner/input";
 import { convertDimensions } from "@/lib/units";
-import { planProject, type Estimate } from "@/lib/planner";
 
 const sample =
   "Bhai, 45 by 22 inch ke chaar pieces chahiye aur 22 by 22 inch ke do pieces. Sab 18 mm plywood mein chahiye. Mere paas 48 by 24 inch ka 18 mm purana plywood bhi pada hai.";
-const sampleOffcut = {
-  length: 48,
-  width: 24,
-  quantity: 1,
-  unit: "inch",
-  material: "plywood",
-  thicknessMm: 18,
-} as const;
-const sampleProject: Project = { ...example, availableOffcuts: [sampleOffcut] };
 async function call(path: string, body: FormData | string) {
   const response = await fetch("/api/" + path, {
     method: "POST",
@@ -70,16 +80,119 @@ export default function Home() {
   const [active, setActive] = useState(true);
   const [last, setLast] = useState("");
   const [settings, setSettings] = useState(defaults);
-  const [plan, setPlan] = useState<Estimate | null>(() =>
-    planProject(sampleProject, defaults),
+  const [history, setHistory] = useState(() =>
+    confirmVersion(
+      createHistory(),
+      sampleProject,
+      defaults,
+      "initial",
+      Date.now(),
+    ),
   );
+  const [pending, setPending] = useState(false);
+  const [origin, setOrigin] = useState<ChangeSource>("manual");
+  const [voice, setVoice] = useState(false);
+  const [highlight, setRow] = useState(0);
+  const current = currentVersion(history);
+  const previous = previousVersion(history);
+  const plan = pending ? null : current?.plan;
+  const [localEdit, setLocalEdit] = useState(false);
   const [demo, setDemo] = useState(true);
   const questions = review(data, decision ?? "complete").clarificationQuestions;
-  const needsReview = decision === "ambiguous" ||
+  const needsReview =
+    decision === "ambiguous" ||
     (decision === "missing" && !review(data, "complete").requiresClarification);
   function draft(value: string) {
-    setPlan(null);
+    setPending(
+      !!value.trim() ||
+        !isCurrentVersion(history, data, settings) ||
+        needsReview,
+    );
+    if (!value.trim()) setVoice(false);
     setText(value);
+  }
+  function invalidate(source: ChangeSource) {
+    setPending(true);
+    setRow(0);
+    setOrigin(source);
+    setLocalEdit(false);
+  }
+  function restore(state: HistoryState) {
+    const version = currentVersion(state);
+    setHistory(state);
+    const source = state.entries.find(
+      (entry) => entry.id === version?.id,
+    )?.source;
+    setDemo(source === "demo" || source === "initial");
+    setData(version?.project ?? empty);
+    setSettings(version?.settings ?? defaults);
+    setActive(!!version);
+    setText("");
+    setLast("");
+    setVoice(false);
+    setDecision(undefined);
+    setError("");
+    setPending(false);
+    setLocalEdit(false);
+    setOrigin("manual");
+    setRow(0);
+  }
+  function move(action: HistoryAction) {
+    if (busy) return;
+    try {
+      if (pending) restore(history);
+      else if (action === "undo") restore(undoVersion(history));
+      else if (action === "redo") restore(redoVersion(history));
+      else if (typeof action === "number")
+        restore(restoreVersion(history, action, Date.now()));
+    } catch {
+      setError(
+        "Version could not be validated. The current order is unchanged.",
+      );
+    }
+  }
+  function confirm(
+    next: Project,
+    options: typeof defaults,
+    source: ChangeSource,
+  ) {
+    try {
+      const confirmed = confirmVersion(
+        history,
+        next,
+        options,
+        source,
+        Date.now(),
+      );
+      setHistory(confirmed);
+      setPending(false);
+      setOrigin("manual");
+      setRow(0);
+      setError("");
+      setDecision(undefined);
+      if (window.matchMedia("(max-width:850px)").matches)
+        requestAnimationFrame(() =>
+          document
+            .getElementById("plan-review")
+            ?.scrollIntoView({ block: "start" }),
+        );
+    } catch (e) {
+      setPending(true);
+      setError(
+        e instanceof Error ? e.message : "Check measurements and try again.",
+      );
+    }
+  }
+  function local(next: Project, options = settings) {
+    setDemo(true);
+    setSettings(options);
+    setData(next);
+    setActive(true);
+    setLast("");
+    setText("");
+    setVoice(false);
+    setLocalEdit(false);
+    confirm(next, options, "demo");
   }
   function start(value: string) {
     setBusy(value);
@@ -104,11 +217,13 @@ export default function Home() {
         typeof requiresClarification !== "boolean"
       )
         throw Error("Unexpected extraction result.");
-      setPlan(null);
+      setDemo(false);
+      invalidate(voice ? "voice" : "text");
       setDecision(intent);
       setData(next);
       setActive(true);
       setLast(text);
+      setVoice(false);
       setText("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Extraction failed.");
@@ -117,7 +232,8 @@ export default function Home() {
     }
   }
   function update(next: Project) {
-    setPlan(null);
+    setDemo(false);
+    invalidate("manual");
     if (!project.safeParse(next).success) {
       setError(
         "Use positive sizes and whole quantities up to 10,000. Maximum 40 rows per table.",
@@ -194,9 +310,28 @@ export default function Home() {
                     name === "thicknessMm" ? "thickness" : name,
                   );
                 return (
-                  <tr key={i}>
+                  <tr
+                    key={i}
+                    className={
+                      !stock && highlight === i + 1 ? "linked-row" : undefined
+                    }
+                    onClick={() => {
+                      if (!stock && plan) setRow(i + 1);
+                    }}
+                  >
                     <td>
-                      {i + 1}
+                      {!stock && plan ? (
+                        <button
+                          aria-label={"Highlight cut row " + (i + 1)}
+                          className="row-focus"
+                          aria-pressed={highlight === i + 1}
+                          onClick={() => setRow(i + 1)}
+                        >
+                          {i + 1}
+                        </button>
+                      ) : (
+                        i + 1
+                      )}
                       {missing.length > 0 && (
                         <small className="row-note">
                           Needs {missing.join(", ")}
@@ -366,8 +501,7 @@ export default function Home() {
               disabled={!!busy}
               className="link"
               onClick={() => {
-                setPlan(null);
-                setSettings(defaults);
+                restore(createHistory());
                 setDemo(false);
                 setData(empty);
                 setActive(false);
@@ -389,18 +523,23 @@ export default function Home() {
             </button>
           </div>
         </div>
+        <HistoryBar state={history} busy={!!busy} dirty={pending} move={move} />
+        <div className="jump-controls">
+          <a href="#cut-inputs">Edit measurements</a>
+          <a href="#plan-review">{plan ? "Review plan" : "Preview"}</a>
+          <a href="#sheet-options">Sheet settings</a>
+        </div>
         <div className="workspace-columns">
-          <aside className="workspace-sidebar" aria-label="Cutting inputs">
+          <aside
+            id="cut-inputs"
+            className="workspace-sidebar"
+            aria-label="Cutting inputs"
+          >
             <div className="demo-actions">
               <button
-                disabled={!!busy}
+                disabled={!!busy || pending}
                 onClick={() => {
-                  setSettings(defaults);
-                  setText("");
-                  setLast("");
-                  setDecision(undefined);
-                  setDemo(true);
-                  update(example);
+                  local(example, defaults);
                 }}
               >
                 Load local example
@@ -409,9 +548,9 @@ export default function Home() {
                 <>
                   {!data.availableOffcuts.length && (
                     <button
-                      disabled={!!busy}
+                      disabled={!!busy || pending}
                       onClick={() =>
-                        update({
+                        local({
                           ...data,
                           availableOffcuts: [sampleOffcut],
                         })
@@ -419,6 +558,27 @@ export default function Home() {
                     >
                       Add 48 × 24 inch offcut
                     </button>
+                  )}
+                  {data.availableOffcuts.length === 1 &&
+                    data.availableOffcuts[0].thicknessMm === 18 && (
+                      <button
+                        disabled={!!busy || pending}
+                        onClick={() => {
+                          local(demoCorrection(data));
+                          setLocalEdit(true);
+                        }}
+                      >
+                        Apply 12 mm correction
+                      </button>
+                    )}
+                  <small>
+                    Local demo · Example edits run on this device. Voice and
+                    text extraction use Sarvam.
+                  </small>
+                  {localEdit && (
+                    <p className="fixture">
+                      Sample correction · “{correction}”
+                    </p>
                   )}
                 </>
               )}
@@ -432,7 +592,7 @@ export default function Home() {
                   onClick={() =>
                     draft(
                       active && data.availableOffcuts.length
-                        ? "Arre purana wala 18 mm nahi, 12 mm ka hai."
+                        ? correction
                         : sample,
                     )
                   }
@@ -466,6 +626,12 @@ export default function Home() {
                     form.append("file", file);
                     form.append("language", language);
                     const result = await call("transcribe", form);
+                    if (
+                      typeof result.transcript !== "string" ||
+                      !result.transcript.trim()
+                    )
+                      throw Error("No speech detected.");
+                    setVoice(true);
                     draft((text + " " + result.transcript).trim());
                   }}
                 />
@@ -488,7 +654,7 @@ export default function Home() {
                   </>
                 )}
               </button>
-              {error && (
+              {error && !!text.trim() && (
                 <p role="alert" className="warn">
                   {error}
                 </p>
@@ -587,20 +753,35 @@ export default function Home() {
             {text.trim() && (
               <p className="warn">Apply or clear the draft before planning.</p>
             )}
+            {pending && (
+              <div className="draft-banner" role="status">
+                Draft changes. Optimize layout to confirm and compare.
+              </div>
+            )}
+            {error && !text.trim() && (
+              <p role="alert" className="warn">
+                {error}
+              </p>
+            )}
             <Planner
-              data={data}
               settings={settings}
               disabled={!!busy || !!text.trim() || needsReview}
               onChange={(s) => {
                 setSettings(s);
-                setPlan(null);
+                invalidate("settings");
               }}
-              setPlan={setPlan}
+              confirm={() => confirm(data, settings, origin)}
             />
           </aside>
-          <div className="workspace-canvas">
-            {plan ? (
-              <Layout plan={plan} settings={settings} data={data} />
+          <div className="workspace-canvas" id="plan-review">
+            {plan && current ? (
+              <PlanReview
+                key={current.id}
+                current={current}
+                previous={previous}
+                focus={highlight}
+                onFocus={setRow}
+              />
             ) : (
               <>
                 <div className="canvas-toolbar">
@@ -608,8 +789,8 @@ export default function Home() {
                 </div>
                 <Drawing data={data} />
                 <p className="canvas-empty-note">
-                  Review the sizes, then optimize to see the sheet layout and
-                  purchase estimate.
+                  Review the sizes and optimize the layout to confirm this
+                  draft.
                 </p>
               </>
             )}

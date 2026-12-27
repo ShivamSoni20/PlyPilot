@@ -1,6 +1,8 @@
-import { useId, useState } from "react";
+import { replay } from "@/lib/planner/verify";
+import { CutReview } from "./CutReview";
+import { useId, useState, useMemo } from "react";
 import { CheckCircle2, Minus, Plus, Ruler } from "lucide-react";
-import { planProject, type Estimate } from "@/lib/planner";
+import { type Estimate } from "@/lib/planner";
 import {
   units,
   convertSize,
@@ -21,39 +23,17 @@ const area = (value: bigint) =>
   " m²";
 
 type Props = {
-  data: Project;
   settings: Settings;
   disabled: boolean;
   onChange: (s: Settings) => void;
-  setPlan: (result: Estimate | null) => void;
+  confirm: () => void;
 };
 export function Planner({
-  data,
   settings: s,
   onChange,
-  setPlan,
+  confirm,
   disabled,
 }: Props) {
-  const [issue, setIssue] = useState<{
-    project: Project;
-    settings: Settings;
-    message: string;
-  }>();
-  const error =
-    issue?.project === data && issue.settings === s ? issue.message : "";
-  function run() {
-    setIssue(undefined);
-    try {
-      setPlan(planProject(data, s));
-    } catch (e) {
-      setPlan(null);
-      setIssue({
-        project: data,
-        settings: s,
-        message: e instanceof Error ? e.message : "Check the measurements.",
-      });
-    }
-  }
   function field(key: "length" | "width" | "kerf" | "price", label: string) {
     return (
       <label>
@@ -75,7 +55,7 @@ export function Planner({
     );
   }
   return (
-    <section className="card list planner">
+    <section id="sheet-options" className="card list planner">
       <h2>
         <Ruler />
         New sheet &amp; blade
@@ -120,32 +100,57 @@ export function Planner({
       <button
         className="primary optimize-button"
         disabled={disabled}
-        onClick={run}
+        onClick={confirm}
       >
         Optimize layout
       </button>
-      {error && (
-        <p className="warn" role="alert">
-          {error}
-        </p>
-      )}
     </section>
   );
 }
 
 export function Layout({
+  row,
+  onRow,
+  sharedWidth,
+  sharedZoom,
   plan,
   settings: s,
   data,
-}: Pick<Props, "settings" | "data"> & { plan: Estimate }) {
+}: Pick<Props, "settings"> & {
+    data: Project;
+  plan: Estimate;
+  row?: number;
+  onRow?: (row: number) => void;
+  sharedWidth?: number;
+  sharedZoom?: [number, (value: number) => void];
+}) {
   const { chosen: c, baseline, skipped, savings } = plan;
-  const scale = Math.max(1, ...c.boards.map((b) => b.w));
+  const scale = sharedWidth ?? Math.max(1, ...c.boards.map((b) => b.w));
   const boards = c.boards
     .slice()
     .sort((a, b) => Number(Boolean(a.row)) - Number(Boolean(b.row)));
   const size = (n: number) => Number((n / units[s.unit]).toFixed(6));
-  const [focus, setFocus] = useState(0);
-  const [zoom, setZoom] = useState(100);
+  const [localRow, setLocalRow] = useState(0);
+  const focus = row ?? localRow;
+  const setFocus = onRow ?? setLocalRow;
+  const [selected, select] = useState("");
+  const [step, setStep] = useState(-1);
+  const strokes = useMemo(
+    () => c.boards.flatMap((b) => replay(b, Math.round(s.kerf! * 1000))),
+    [c, s.kerf],
+  );
+  const current = strokes[step];
+  const visible = current
+    ? boards.filter((b) => b.id === current.boardId)
+    : boards;
+  function pick(id: string, index: number) {
+    setFocus(index);
+    select(id);
+  }
+  const board = boards.find((b) => b.placements.some((p) => p.id === selected));
+  const piece = board?.placements.find((p) => p.id === selected);
+  const localZoom = useState(100);
+  const [zoom, setZoom] = sharedZoom ?? localZoom;
   const pattern = useId();
   const placed = c.boards.reduce(
     (total, board) => total + board.placements.length,
@@ -166,6 +171,9 @@ export function Layout({
             onClick={() => setZoom(zoom - 25)}
           >
             <Minus size={16} />
+          </button>
+          <button aria-label="Fit to view" onClick={() => setZoom(100)}>
+            Fit
           </button>
           <button aria-label="Reset zoom" onClick={() => setZoom(100)}>
             {zoom}%
@@ -191,7 +199,9 @@ export function Layout({
           No complete plan found with the available stock.
           <ul>
             {c.unplaced.map((p) => (
-              <li key={p.id}>{p.id} · {p.reason}</li>
+              <li key={p.id}>
+                {p.id} · {p.reason}
+              </li>
             ))}
           </ul>
         </div>
@@ -219,7 +229,10 @@ export function Layout({
             </div>
           </div>
           {savings === null && (
-            <p>Estimated savings unavailable without a price and a complete new-sheet plan.</p>
+            <p>
+              Estimated savings unavailable without a price and a complete
+              new-sheet plan.
+            </p>
           )}
           <p className="plan-baseline">
             New sheets only ·{" "}
@@ -246,14 +259,23 @@ export function Layout({
       {c.boards.length > 0 && (
         <>
           <div className="flex gap-2 flex-wrap filters">
-            <button aria-pressed={!focus} onClick={() => setFocus(0)}>
+            <button
+              aria-pressed={!focus}
+              onClick={() => {
+                setFocus(0);
+                select("");
+              }}
+            >
               All pieces
             </button>
             {data.requiredPieces.map((_, i) => (
               <button
                 key={i}
                 aria-pressed={focus === i + 1}
-                onClick={() => setFocus(i + 1)}
+                onClick={() => {
+                  setFocus(i + 1);
+                  select("");
+                }}
               >
                 Row {i + 1}
               </button>
@@ -262,6 +284,23 @@ export function Layout({
           <p>
             All boards use the same scale. Select a piece to highlight its row.
           </p>
+          {piece && board && focus === piece.row && (
+            <p className="piece-readout" role="status">
+              <b>
+                {piece.id} · Cut row {piece.row}
+              </b>{" "}
+              · {size(piece.w)} × {size(piece.h)} {s.unit} · Row quantity{" "}
+              {data.requiredPieces[piece.row - 1].quantity} · {board.id}{" "}
+              {board.row ? "offcut " + board.row : "new sheet"} ·{" "}
+              {piece.rotated ? "Rotated 90°" : "No rotation"}
+            </p>
+          )}
+          <CutReview
+            strokes={strokes}
+            unit={s.unit}
+            index={step}
+            onSelect={setStep}
+          />
           <div
             className="board-scroll"
             role="region"
@@ -270,9 +309,13 @@ export function Layout({
           >
             <div
               className="boards"
-              style={{ width: `min(${zoom}%, ${zoom * 8.8}px)` }}
+              style={{
+                width: sharedWidth
+                  ? zoom + "%"
+                  : `min(${zoom}%, ${zoom * 8.8}px)`,
+              }}
             >
-              {boards.map((b) => (
+              {visible.map((b) => (
                 <figure key={b.id}>
                   <h3>
                     {b.id} ·{" "}
@@ -288,7 +331,7 @@ export function Layout({
                     <svg
                       viewBox={`0 0 ${b.w} ${b.h}`}
                       aria-label={b.id + " cutting layout"}
-                      role="img"
+                      role="group"
                     >
                       <defs>
                         <pattern
@@ -335,7 +378,22 @@ export function Layout({
                           scale / 49,
                         );
                         return (
-                          <g key={p.id} onClick={() => setFocus(p.row)}>
+                          <g
+                            key={p.id}
+                            role="button"
+                            tabIndex={0}
+                            aria-label={
+                              p.id + " on " + b.id + ", cut row " + p.row
+                            }
+                            aria-pressed={focus === p.row}
+                            onClick={() => pick(p.id, p.row)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                pick(p.id, p.row);
+                              }
+                            }}
+                          >
                             <title>{`${p.id} · ${size(p.w)} × ${size(p.h)} ${s.unit}`}</title>
                             <rect
                               x={p.x}
@@ -384,14 +442,53 @@ export function Layout({
                           </g>
                         );
                       })}
+                      {current &&
+                        strokes.slice(0, step + 1).map(
+                          (line, i) =>
+                            line.boardId === b.id && (
+                              <g key={i} pointerEvents="none">
+                                <line
+                                  x1={line.x1}
+                                  x2={line.x2}
+                                  y1={line.y1}
+                                  y2={line.y2}
+                                  stroke={i === step ? "#aa2717" : "#003e35"}
+                                  strokeWidth={i === step ? 5 : 2}
+                                  strokeDasharray={
+                                    i === step ? undefined : "6 4"
+                                  }
+                                  vectorEffect="non-scaling-stroke"
+                                />
+                                {i === step && (
+                                  <circle
+                                    cx={(line.x1 + line.x2) / 2}
+                                    cy={(line.y1 + line.y2) / 2}
+                                    r={Math.min(b.w, b.h) / 27}
+                                    fill="#aa2717"
+                                  />
+                                )}
+                                {i === step && (
+                                  <text
+                                    textAnchor="middle"
+                                    dominantBaseline="middle"
+                                    fill="white"
+                                    transform={`translate(${(line.x1 + line.x2) / 2} ${(line.y1 + line.y2) / 2}) scale(${Math.min(b.w, b.h) / 620})`}
+                                    fontSize={16}
+                                  >
+                                    {i + 1}
+                                  </text>
+                                )}
+                              </g>
+                            ),
+                        )}
                     </svg>
                   </div>
                   <figcaption>
                     {b.placements.map((p) => (
                       <button
                         key={p.id}
-                        aria-pressed={focus === p.row}
-                        onClick={() => setFocus(p.row)}
+                        aria-pressed={focus === p.row && selected === p.id}
+                        onClick={() => pick(p.id, p.row)}
                       >
                         {p.id} · {size(p.w)} × {size(p.h)} {s.unit}
                         {p.rotated ? " ↻" : ""}

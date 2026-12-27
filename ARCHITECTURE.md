@@ -39,3 +39,14 @@ Each placement records up to two ordered cuts in micrometres. The verifier start
 The independent verifier matches IDs against the original inventory, confirms dimensions, permitted orientations and bounds and checks every pair on each board for kerf separation. BigInt area sums include full used board area. Remaining area includes blade loss. Utilization divides placed area by total opened area. Incomplete layouts show unplaced IDs and suppress final currency figures. A missing baseline disables the savings comparison.
 
 The heuristic can miss feasible packings. Its free-space search and independent pair checks are bounded by the small browser inventory limits.
+
+
+## Checkpoint 3 · Confirmed versions
+
+The page keeps editable inputs separate from the last confirmed plan. A draft immediately hides financial results and disables export. Voice, text, table edits and sheet settings all reach the same confirmation function. A failed extraction leaves history intact. The optional local demo supplies a validated edit to the existing merge function. It sends no network requests.
+
+`src/lib/history.ts` clones the input and options, runs the planner and freezes the resulting version. Entries share immutable snapshots. Each entry stores a sequential ID, time, source, description, before and after versions and available financial deltas. Confirming identical input is a no-op. The cursor supports undo and redo. A different confirmation after undo drops future entries. The oldest retained entry keeps a starting snapshot so 30 changes can be reversed. Cursor moves revalidate layouts. Explicit restoration records a new change. Reset clears the in-memory history.
+
+`src/lib/comparison.ts` matches equal rows first and pairs remaining edits in order. It compares physical dimensions after unit conversion. It uses verified board placements for reuse, the planner's excluded stock for reasons and the actual sheet count and price for spend. Purchase change is current spend minus previous spend in paise. Each version measures savings against its own new-only baseline. An incomplete layout or missing price suppresses the cost delta. An incomplete baseline suppresses savings. Combined edits are listed together.
+
+`PlanReview` supplies both layouts with a common physical width and zoom in compare mode. The current diagram shares row selection with the input table. The previous layout owns its selection. `replay` in `src/lib/planner/verify.ts` emits endpoints while validating the ordered rectangle splits. `CutReview` steps through those exact strokes. Coordinates are in integer micrometres until display conversion. No model computes geometry, money or explanations.

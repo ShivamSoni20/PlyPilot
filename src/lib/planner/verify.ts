@@ -22,7 +22,21 @@ function check(ok: boolean) {
 
 // Each placement takes the near corner of one remaining rectangle.
 // Replay full-width strokes, retaining the far side for later placements.
-function replay(board: Board, kerf: number) {
+export type Stroke = {
+  boardId: string;
+  pieceId: string;
+  axis: Cut["axis"];
+  at: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  kerf: number;
+};
+
+export function replay(board: Board, kerf: number) {
+  check(Number.isSafeInteger(kerf) && kerf >= 0);
+  const strokes: Stroke[] = [];
   const free = [{ x: 0, y: 0, w: board.w, h: board.h }];
   for (const part of board.placements) {
     const index = free.findIndex((r) => r.x === part.x && r.y === part.y);
@@ -31,7 +45,26 @@ function replay(board: Board, kerf: number) {
     for (const { axis, at } of part.cuts) {
       check(axis === "x" || axis === "y");
       const span = axis === "x" ? "w" : "h";
-      check(Number.isSafeInteger(at) && at === part[span] && at < piece[span]);
+      check(
+        Number.isSafeInteger(at) &&
+          at > 0 &&
+          at === part[span] &&
+          at < piece[span],
+      );
+      // CP2 stores an offset within the live rectangle, not the parent board.
+      const x1 = piece.x + (axis === "x" ? at : 0);
+      const y1 = piece.y + (axis === "y" ? at : 0);
+      strokes.push({
+        boardId: board.id,
+        pieceId: part.id,
+        axis,
+        at,
+        x1,
+        y1,
+        kerf,
+        x2: axis === "x" ? x1 : piece.x + piece.w,
+        y2: axis === "y" ? y1 : piece.y + piece.h,
+      });
       const remaining = piece[span] - at - kerf;
       check(remaining >= 0);
       if (remaining > 0) {
@@ -44,6 +77,7 @@ function replay(board: Board, kerf: number) {
     }
     check(piece.w === part.w && piece.h === part.h);
   }
+  return strokes;
 }
 
 // This pass knows nothing about the packer's free rectangles or scoring.
@@ -77,7 +111,11 @@ export function verify(job: Job, layout: Layout) {
       const original = pending.get(p.id);
       if (!original) throw Error("Unknown or repeated piece");
       pending.delete(p.id);
-      check(typeof p.rotated === "boolean" && p.row === original.row && (!p.rotated || job.rotate));
+      check(
+        typeof p.rotated === "boolean" &&
+          p.row === original.row &&
+          (!p.rotated || job.rotate),
+      );
       check(
         p.w === (p.rotated ? original.h : original.w) &&
           p.h === (p.rotated ? original.w : original.h),

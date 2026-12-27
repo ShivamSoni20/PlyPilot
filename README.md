@@ -6,6 +6,14 @@ Shivam Soni · Sarvam AI Year-End Hackathon 2026 · Save More Money
 
 A carpenter may describe several sizes in Hinglish, count pieces in Hindi and remember an old sheet halfway through the conversation. A single thickness correction can make that sheet unsuitable. PlyPilot turns the conversation into a cutting list and flags those conflicts before anyone starts cutting.
 
+## Checkpoint 3 · Review a correction
+
+Choose **Load local example**, **Add 48 × 24 inch offcut**, then **Apply 12 mm correction**. All six parts still fit, but the thinner stock no longer meets the 18 mm requirement. **Compare plans** shows which two squares moved to a new sheet and why the estimate rose by ₹2,400. **Undo** restores the one-sheet order.
+
+Editing a measurement, request or sheet setting hides the old estimate. Use **Optimize layout** to confirm the draft, or **Discard draft** to return to the last plan. **History** keeps the latest 30 confirmed changes in this tab. Reset or reload clears them.
+
+Select a piece to find its cut-list row. Choose **Show cutting sequence** to check the recorded cuts and blade allowance. See the [Checkpoint 3 demo and verification notes](docs/CHECKPOINT-3.md).
+
 ## Checkpoint 2 · Plan a purchase
 
 Run `npm ci --legacy-peer-deps` and `npm run dev`. Open http://localhost:3000. The local planner works without an API key. Voice and AI extraction use the server key described below.
@@ -24,7 +32,7 @@ The example needs four 45 × 22 and two 22 × 22 inch panels in 18 mm plywood. W
 
 Apply or clear a draft before planning. If a request is ambiguous, check the rows and confirm the sizes and quantities. You can leave price blank for a layout without costs.
 
-Each P label identifies a piece row and copy. S labels identify new sheets and O labels identify offcut rows and copies. Click a piece or row to highlight all its copies. Zoom the board diagrams in the cutting layout. **Export plan** opens the browser print dialog, including its Save as PDF option. Any measurement or sheet setting change invalidates the previous plan. See [product requirements](docs/PRD.md) and [checkpoint evidence](docs/CHECKPOINT-2.md).
+Each P label identifies a piece row and copy. S labels identify new sheets and O labels identify offcut rows and copies. Click a piece or row to highlight all its copies. Zoom the board diagrams in the cutting layout. **Export plan** opens the browser print dialog, including its Save as PDF option. Any measurement or sheet setting change hides the estimate until confirmation. See [product requirements](docs/PRD.md) and [checkpoint evidence](docs/CHECKPOINT-2.md).
 
 ## Checkpoint 1 · Capture
 
@@ -81,6 +89,6 @@ Vitest runs isolated fixtures without a key. For live checks use the examples ab
 
 The current tab holds one material and thickness, up to 40 rows per table, 200 pieces and 100 physical offcuts. Display unit changes convert sizes. Settings and layouts stay in the browser. A deterministic heuristic estimates purchases and may miss a better arrangement. Review stock and grain, verify dimensions and account for edge trim before cutting.
 
-Future checkpoints cover correction history, multilingual readback, workshop feedback and deployment. The server routes use a shared API key for local hackathon use.
+Future checkpoints cover multilingual readback, workshop feedback and deployment. The server routes use a shared API key for local hackathon use.
 
 [Official documentation](https://docs.sarvam.ai/) · [Speech](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/overview) · [Chat](https://docs.sarvam.ai/api/token-factory/chat-completions) · [Decisions](https://docs.sarvam.ai/api/token-factory/decisions-api)
