@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "../workspace.css";
 import "../review.css";
+import "../print.css";
 
 export const metadata: Metadata = {
   title: "PlyPilot | Cutting workspace",

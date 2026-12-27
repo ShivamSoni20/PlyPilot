@@ -6,6 +6,12 @@ Shivam Soni · Sarvam AI Year-End Hackathon 2026 · Save More Money
 
 A carpenter may describe several sizes in Hinglish, count pieces in Hindi and remember an old sheet halfway through the conversation. A single thickness correction can make that sheet unsuitable. PlyPilot turns the conversation into a cutting list and flags those conflicts before anyone starts cutting.
 
+## Final release
+
+Use **Print / Save PDF** to export the confirmed purchase estimate, cut list, excluded stock and labelled boards as an A4 plan. Open **Spoken purchase summary** to generate a Bulbul readback in the selected speech language. The displayed text remains available alongside the audio.
+
+The [build plan](docs/FINAL-BUILD-PLAN.md) and [test plan](docs/FINAL-TEST-PLAN.md) cover deployment and the first-time workshop test.
+
 ## Checkpoint 3 · Review a correction
 
 Choose **Load local example**, **Add 48 × 24 inch offcut**, then **Apply 12 mm correction**. All six parts still fit, but the thinner stock no longer meets the 18 mm requirement. **Compare plans** shows which two squares moved to a new sheet and why the estimate rose by ₹2,400. **Undo** restores the one-sheet order.
@@ -43,6 +49,7 @@ Record a short request, upload audio or type it. Choose Hinglish, Hindi or Engli
 | Saaras v4 | Transcription and code-mixed speech |
 | Sarvam 105B | JSON measurement extraction and row corrections |
 | Sarvam Prism Decisions | Request classification and clarification prompts |
+| Bulbul v4 Flash | Spoken purchase summaries in English, Hindi and Hinglish |
 
 The Next.js App Router runs the official sarvamai JavaScript SDK on the server. Zod validates requests, extracted measurements and decisions. TypeScript rules check material and thickness. React, Tailwind CSS and Lucide render the workspace. See [architecture](ARCHITECTURE.md) for the request lifecycle and [release notes](CHANGELOG.md) for scope.
 
@@ -89,6 +96,6 @@ Vitest runs isolated fixtures without a key. For live checks use the examples ab
 
 The current tab holds one material and thickness, up to 40 rows per table, 200 pieces and 100 physical offcuts. Display unit changes convert sizes. Settings and layouts stay in the browser. A deterministic heuristic estimates purchases and may miss a better arrangement. Review stock and grain, verify dimensions and account for edge trim before cutting.
 
-Future checkpoints cover multilingual readback, workshop feedback and deployment. The server routes use a shared API key for local hackathon use.
+The workspace interface is in English. Speech input and purchase readback support English, Hindi and Hinglish. Workshop feedback requires a first-time participant.
 
 [Official documentation](https://docs.sarvam.ai/) · [Speech](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/overview) · [Chat](https://docs.sarvam.ai/api/token-factory/chat-completions) · [Decisions](https://docs.sarvam.ai/api/token-factory/decisions-api)

@@ -29,6 +29,9 @@ import Voice from "@/components/Voice";
 import { Drawing } from "@/components/Drawing";
 import { Planner } from "@/components/Planner";
 import { PlanReview } from "@/components/PlanReview";
+import { PrintPlan } from "@/components/PrintPlan";
+import { SpokenSummary } from "@/components/SpokenSummary";
+import type { SummaryInput } from "@/lib/summary";
 import { HistoryBar, type HistoryAction } from "@/components/Review";
 import {
   demoCorrection,
@@ -67,15 +70,23 @@ async function call(path: string, body: FormData | string) {
     body,
     signal: AbortSignal.timeout(60000),
   });
-  const result = await response.json();
-  if (!response.ok) throw Error(result.error || "Please retry.");
+  const result = await response.json().catch(() => null);
+  if (!response.ok || result === null) {
+    throw Error(
+      result?.error ||
+        (response.status === 429
+          ? "AI request limit reached. Try again shortly or continue manually."
+          : "AI is temporarily unavailable. You can continue with manual entry."),
+    );
+  }
   return result;
 }
 export default function Home() {
-  const [language, setLanguage] = useState("mixed");
+  const [language, setLanguage] = useState<SummaryInput["language"]>("mixed");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [requestError, setRequestError] = useState("");
   const [data, setData] = useState<Project>(sampleProject);
   const [decision, setDecision] = useState<Decision>();
   const [active, setActive] = useState(true);
@@ -133,6 +144,7 @@ export default function Home() {
     setVoice(false);
     setDecision(undefined);
     setError("");
+    setRequestError("");
     setPending(false);
     setLocalEdit(false);
     setOrigin("manual");
@@ -186,6 +198,7 @@ export default function Home() {
   }
   function local(next: Project, options = settings) {
     setDemo(true);
+    setRequestError("");
     setSettings(options);
     setData(next);
     setActive(true);
@@ -197,7 +210,7 @@ export default function Home() {
   }
   function start(value: string) {
     setBusy(value);
-    if (value) setError("");
+    if (value) setRequestError("");
   }
   async function extract() {
     start("Extracting");
@@ -227,7 +240,7 @@ export default function Home() {
       setVoice(false);
       setText("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Extraction failed.");
+      setRequestError(e instanceof Error ? e.message : "Extraction failed.");
     } finally {
       start("");
     }
@@ -482,7 +495,9 @@ export default function Home() {
               disabled={!!busy}
               aria-label="Speech language"
               value={language}
-              onChange={(e) => setLanguage(e.target.value)}
+              onChange={(e) =>
+                setLanguage(e.target.value as SummaryInput["language"])
+              }
             >
               <option value="mixed">Hinglish</option>
               <option value="hi">हिन्दी</option>
@@ -520,7 +535,7 @@ export default function Home() {
               disabled={!plan?.chosen.complete}
               onClick={() => window.print()}
             >
-              <Download size={17} /> Export plan
+              <Download size={17} /> Print / Save PDF
             </button>
           </div>
         </div>
@@ -621,7 +636,7 @@ export default function Home() {
                 <Voice
                   disabled={!!busy}
                   busy={start}
-                  fail={setError}
+                  fail={setRequestError}
                   send={async (file) => {
                     const form = new FormData();
                     form.append("file", file);
@@ -655,9 +670,9 @@ export default function Home() {
                   </>
                 )}
               </button>
-              {error && !!text.trim() && (
+              {requestError && (
                 <p role="alert" className="warn">
-                  {error}
+                  {requestError}
                 </p>
               )}
               {last && (
@@ -759,7 +774,7 @@ export default function Home() {
                 Draft changes. Optimize layout to confirm and compare.
               </div>
             )}
-            {error && !text.trim() && (
+            {error && (
               <p role="alert" className="warn">
                 {error}
               </p>
@@ -776,13 +791,26 @@ export default function Home() {
           </aside>
           <div className="workspace-canvas" id="plan-review">
             {plan && current ? (
-              <PlanReview
-                key={current.id}
-                current={current}
-                previous={previous}
-                focus={highlight}
-                onFocus={setRow}
-              />
+              <>
+                {plan.chosen.complete && (
+                  <SpokenSummary
+                    key={current.id + ":" + language}
+                    input={{
+                      language,
+                      sheets: plan.chosen.purchased,
+                      spend: plan.chosen.spend,
+                      savings: plan.savings,
+                    }}
+                  />
+                )}
+                <PlanReview
+                  key={current.id}
+                  current={current}
+                  previous={previous}
+                  focus={highlight}
+                  onFocus={setRow}
+                />
+              </>
             ) : (
               <>
                 <div className="canvas-toolbar">
@@ -798,6 +826,7 @@ export default function Home() {
           </div>
         </div>
       </main>
+      <PrintPlan version={plan?.chosen.complete ? current : null} />
     </div>
   );
 }

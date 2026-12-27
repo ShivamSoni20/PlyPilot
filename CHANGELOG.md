@@ -1,5 +1,11 @@
 # Changelog
 
+## Final release
+
+- Print confirmed A4 purchase plans with cut lists, exclusions and labelled boards.
+- Generate Bulbul readbacks of verified purchase figures in English, Hindi and Hinglish.
+- Limit AI request sizes and rates. Surface recording and extraction errors beside the request controls.
+
 ## 0.1.0 · Checkpoint 1
 
 - Added English, Hindi and Hinglish voice capture, audio uploads and editable transcripts.

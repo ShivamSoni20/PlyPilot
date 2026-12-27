@@ -50,3 +50,11 @@ The page keeps editable inputs separate from the last confirmed plan. A draft im
 `src/lib/comparison.ts` matches equal rows first and pairs remaining edits in order. It compares physical dimensions after unit conversion. It uses verified board placements for reuse, the planner's excluded stock for reasons and the actual sheet count and price for spend. Purchase change is current spend minus previous spend in paise. Each version measures savings against its own new-only baseline. An incomplete layout or missing price suppresses the cost delta. An incomplete baseline suppresses savings. Combined edits are listed together.
 
 `PlanReview` supplies both layouts with a common physical width and zoom in compare mode. The current diagram shares row selection with the input table. The previous layout owns its selection. `replay` in `src/lib/planner/verify.ts` emits endpoints while validating the ordered rectangle splits. `CutReview` steps through those exact strokes. Coordinates are in integer micrometres until display conversion. No model computes geometry, money or explanations.
+
+## Final release · Print and speech
+
+`PrintPlan` renders the current confirmed version independently of comparison, zoom and replay controls. Print media rules show the purchase totals, assumptions, cut list, excluded stock and labelled board SVGs. Direct printing of a draft or partial plan shows a prompt to confirm a complete layout.
+
+`/api/summary` accepts bounded purchase figures and a supported language. The server builds the text from a template and calls Bulbul v4 Flash. Drafts and incomplete layouts remove the readback control. Changing the confirmed version or speech language discards the previous player. Audio stays in the tab.
+
+AI routes enforce byte limits before parsing payloads and weight local request limits by the maximum number of upstream calls. The public deployment adds Vercel Firewall rate limiting by IP on `/api/`. The app counter applies per running instance. The deployed API key is a sensitive server environment variable. See [Vercel rate limit behavior](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting).
