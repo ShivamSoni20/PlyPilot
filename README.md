@@ -10,7 +10,7 @@ A carpenter may describe several sizes in Hinglish, count pieces in Hindi and re
 
 Use **Print / Save PDF** to export the confirmed purchase estimate, cut list, excluded stock and labelled boards as an A4 plan. Open **Spoken purchase summary** to generate a Bulbul readback in the selected speech language. The displayed text remains available alongside the audio.
 
-The [build plan](docs/FINAL-BUILD-PLAN.md) and [test plan](docs/FINAL-TEST-PLAN.md) cover deployment and the first-time workshop test.
+The [build plan](docs/FINAL-BUILD-PLAN.md), [test plan](docs/FINAL-TEST-PLAN.md) and [release verification](docs/RELEASE-VERIFICATION.md) track deployment and the first-time workshop test.
 
 ## Checkpoint 3 · Review a correction
 
