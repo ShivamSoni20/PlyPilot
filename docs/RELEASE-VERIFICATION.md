@@ -1,29 +1,30 @@
-# PlyPilot release verification
+# Production verification
 
-**Release commit** · `4f7294cec1f415314d3588f6a4c61c9336fc4a7e`
+[Live site](https://plypilot-five.vercel.app/) · Chrome on Windows · 27 December 2026
 
-**Date** · 2026-12-27
+The README and print fix shipped in `1f705c7` on [Vercel](https://vercel.com/shivamsoni212s-projects/plypilot/4j9xrTwea3hQFhMJiJc5NxHxX9hG). Testing spanned the previous deployment and this update. The application change was limited to print CSS. The new production build passed compilation and TypeScript checks. All 86 local Vitest tests passed across seven files.
 
-**Production deployment** · Publicly accessible at https://plypilot-five.vercel.app.
+## Live results
 
-## Quality gates
+| Area | Observations |
+| --- | --- |
+| Navigation | Landing demo, FAQ, mobile menu, Escape, workspace and return home worked. No page overflow at 360, 390, 768 and 1440 px in the sample flow. |
+| Manual entry | Created a blank job, edited and deleted rows, changed project and sheet units across inch, mm, cm and ft, and distinguished blank prices from zero. |
+| Planning | A 3 mm kerf increased the two-square test from one sheet to two. Rotation allowed a 60 × 90 mm part on 100 × 70 mm stock. An all-offcut job needed zero new sheets. |
+| Demo and history | The estimate moved from ₹4,800 to ₹2,400 and back to ₹4,800. Comparison, undo, redo, restore, draft discard, keyboard selection, zoom and cut stepping worked. |
+| PDF | Fixed a hidden heading. After deployment, Chrome generated the two-board PDF with the title and stock exclusion visible in print mode. Draft export was disabled. |
+| Voice | Synthetic clips in English, Hindi and Hinglish produced the expected six parts after retry. A spoken correction retained all parts and changed the offcut to 12 mm. Simulated Chrome microphone capture returned a transcript. Denied permission and malformed or oversized uploads displayed errors. |
+| Readback | Bulbul returned WAV data for all three modes. Browser playback succeeded on retry after one timeout. |
+| Limits | Repeated live requests triggered HTTP 429. Subsequent requests succeeded after the limit cleared. |
 
-| Check | Result | Evidence |
-| --- | --- | --- |
-| ESLint | Pass | `npm run lint` completed without diagnostics. |
-| TypeScript | Pass | `npm run typecheck` completed without diagnostics. |
-| Vitest | Pass | 86 tests across 7 files. |
-| Local production build | Pass | `npm run build` generated the App Router routes. |
-| Vercel production build | Pass | Deployment `dpl_DB9PjKnYHiEtiEA7taZLqFh46yiz` reached `READY`. |
-| GitHub push | Pass | `origin/main` matched the release commit at push verification. |
+## Open issue
 
-## Feature evidence
+Hindi extraction returned HTTP 502 once and passed on retry. The following request failed twice with HTTP 502 from `/api/extract`, although `/api/classify` returned `missing`.
 
-- Live Sarvam checks in English, Hindi and Hinglish extracted the same six required pieces. A spoken correction changed the existing offcut from 18 mm to 12 mm while preserving the required pieces. Bulbul generated playable readback audio for each tested language.
-- Browser checks on the local workspace confirmed reset to a blank project, loading the local example, zero browser console errors, and no horizontal page overflow at 360, 390, 768 and 1440 CSS pixels.
-- The printable A4 plan and deployed browser flow still need a full review in a browser session that can reach the production app.
-- The Stranger Test has not been run. Shivam will recruit a first-time PlyPilot user after development and obtain consent before any recording.
+> I need four pieces of 18 mm plywood, 45 inches long. The width is unknown.
 
-## Deployment correction
+The expected result is a blank width and a clarification prompt. Use manual entry while this remains unresolved.
 
-The original project had no framework preset. Setting the framework to Next.js and redeploying commit 5c5a703 resolved the 404. Anonymous browser checks confirmed that the landing page and /workspace open at https://plypilot-five.vercel.app with no console errors. Existing SSO settings were preserved. Full production AI and PDF verification remain pending.
+## Remaining checks
+
+Physical phones, a real workshop microphone, Safari, printed page legibility and the first-time participant session remain unverified. The [test plan](FINAL-TEST-PLAN.md) includes additional edge cases covered by fixtures or awaiting manual review.
