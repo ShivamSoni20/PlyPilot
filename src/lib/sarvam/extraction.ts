@@ -25,7 +25,7 @@ export async function extract(input: Input) {
                   'Interpret a Hindi, English or Hinglish answer to a single measurement question. Output only JSON {"value":number|string|null}. Return null if unclear or unrelated. Numbers must be numeric. Use the replacement after negation. Thickness is in mm. Convert lengths to the specified row unit. Unit must be inch, ft, cm or mm. Material must be lowercase English. Never guess. Field: ' +
                   JSON.stringify(target) +
                   " Unit: " +
-                  (target.group === "availableOffcuts"
+                  (target.field === "thicknessMm" ? "mm" : target.group === "availableOffcuts"
                     ? (input.previous?.availableOffcuts[target.index!]?.unit ??
                       input.previous?.unit)
                     : input.previous?.unit),

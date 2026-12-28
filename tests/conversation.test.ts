@@ -95,3 +95,13 @@ it("rejects arbitrary audio prompts and hides service details", async () => {
   provider.mockResolvedValueOnce({ audios: ["invalid"] });
   expect((await send(fields)).status).toBe(502);
 });
+it.each(["The old board is 12 millimeters thick.", "12 mm", "12 मिलीमीटर"])(
+  "keeps an explicit thickness in mm for inch panels: %s",
+  (text) => {
+    const result = applyAnswer({ ...input, text }, {
+      availableOffcuts: [{ index: 0, thicknessMm: 1.2 }],
+    });
+    expect(result.availableOffcuts[0].thicknessMm).toBe(12);
+    expect(result.thicknessMm).toBe(18);
+  },
+);

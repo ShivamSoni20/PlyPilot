@@ -85,8 +85,14 @@ export function applyAnswer(input: Input, raw: unknown) {
   const edit = patch.parse(raw);
   const { group, index, field } = target;
   const row = group ? edit[group]?.find((item) => item.index === index) : edit;
-  const value = row && Reflect.get(row, field);
+  let value = row && Reflect.get(row, field);
   if (value == null) throw Error("Missing answer");
+  // Thickness is always in mm, independent of the panel display unit.
+  if (field === "thicknessMm") {
+    const literal = input.text.match(/^\D*?(\d+(?:\.\d+)?)\s*(?:mm\b|millimet(?:er|re)s?\b|मिलीमीटर|मिमी)[^\d]*$/i);
+    if (literal && !/[-−/+,]|\b(?:not|no|nahi|nahin|minus)\b|नहीं|नही/i.test(input.text))
+      value = Number(literal[1]);
+  }
   return applyEdit(
     input,
     group ? { [group]: [{ index, [field]: value }] } : { [field]: value },
