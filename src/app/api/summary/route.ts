@@ -1,7 +1,7 @@
-import { limitAi } from "@/lib/ai-limit";
-import { body, Failure, handle } from "@/lib/http";
-import { client, options } from "@/lib/sarvam/client";
-import { summaryInput, summaryText } from "@/lib/summary";
+import { limitAi } from "../../../lib/ai-limit";
+import { body, Failure, handle } from "../../../lib/http";
+import { client, options } from "../../../lib/sarvam/client";
+import { summaryInput, summaryText } from "../../../lib/summary";
 
 const speaker = {
   en: "simran_en_customer",

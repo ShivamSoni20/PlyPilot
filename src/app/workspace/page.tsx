@@ -1,4 +1,6 @@
 "use client";
+import { applyAnswer, canPlan, missing, question } from "@/lib/conversation";
+import { planSummary } from "@/lib/summary";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -33,11 +35,7 @@ import { PrintPlan } from "@/components/PrintPlan";
 import { SpokenSummary } from "@/components/SpokenSummary";
 import type { SummaryInput } from "@/lib/summary";
 import { HistoryBar, type HistoryAction } from "@/components/Review";
-import {
-  demoCorrection,
-  correction,
-  sampleOffcut,
-} from "@/lib/demo";
+import { demoCorrection, correction, sampleOffcut } from "@/lib/demo";
 import {
   createHistory,
   confirmVersion,
@@ -88,7 +86,14 @@ export default function Home() {
     setSession((previous) => ({ mode, id: (previous?.id ?? 0) + 1 }));
   }
 
-  if (session) return <Editor key={session.id} sampleMode={session.mode === "sample"} open={open} />;
+  if (session)
+    return (
+      <Editor
+        key={session.id}
+        sampleMode={session.mode === "sample"}
+        open={open}
+      />
+    );
 
   return (
     <div className="ply-workspace">
@@ -105,7 +110,9 @@ export default function Home() {
         <section>
           <Scissors size={28} />
           <h2>Your project</h2>
-          <p>Start with an empty cut list. Speak, type or add pieces by hand.</p>
+          <p>
+            Start with an empty cut list. Speak, type or add pieces by hand.
+          </p>
           <button className="export-button" onClick={() => open("blank")}>
             <Plus size={18} /> Start New Project
           </button>
@@ -113,7 +120,10 @@ export default function Home() {
         <section>
           <Boxes size={28} />
           <h2>Wardrobe panels</h2>
-          <p>Try a sample with six pieces. Add leftover plywood to see how the cost changes.</p>
+          <p>
+            Try a sample with six pieces. Add leftover plywood to see how the
+            cost changes.
+          </p>
           <button onClick={() => open("sample")}>
             <FolderOpen size={18} /> Open Sample Project
           </button>
@@ -123,7 +133,13 @@ export default function Home() {
   );
 }
 
-function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) => void }) {
+function Editor({
+  sampleMode,
+  open,
+}: {
+  sampleMode: boolean;
+  open: (mode: Mode) => void;
+}) {
   const [language, setLanguage] = useState<SummaryInput["language"]>("mixed");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState("");
@@ -135,13 +151,9 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
   const [last, setLast] = useState("");
   const [settings, setSettings] = useState(defaults);
   const [history, setHistory] = useState(() =>
-    sampleMode ? confirmVersion(
-      createHistory(),
-      example,
-      defaults,
-      "demo",
-      Date.now(),
-    ) : createHistory(),
+    sampleMode
+      ? confirmVersion(createHistory(), example, defaults, "demo", Date.now())
+      : createHistory(),
   );
   const [pending, setPending] = useState(false);
   const [origin, setOrigin] = useState<ChangeSource>("manual");
@@ -149,11 +161,18 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
   const [highlight, setRow] = useState(0);
   const current = currentVersion(history);
   const previous = previousVersion(history);
-  const plan = pending ? null : current?.plan;
+  const plan = pending || busy || text.trim() ? null : current?.plan;
+  const summary = plan && planSummary(plan, language);
+  const [omitIncomplete, setOmitIncomplete] = useState(false);
+  const prompt =
+    active && !omitIncomplete ? question(data, language, decision) : "";
+  const [fixture, setFixture] = useState(false);
   const [localEdit, setLocalEdit] = useState(false);
   const [demo, setDemo] = useState(sampleMode);
   const questions = review(data, decision ?? "complete").clarificationQuestions;
   const needsReview =
+    decision === "correction" ||
+    decision === "incompatible" ||
     decision === "ambiguous" ||
     (decision === "missing" && !review(data, "complete").requiresClarification);
   function draft(value: string) {
@@ -170,9 +189,13 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
     setRow(0);
     setOrigin(source);
     setLocalEdit(false);
+    setFixture(false);
+    setOmitIncomplete(false);
   }
   function restore(state: HistoryState) {
     const version = currentVersion(state);
+    setFixture(false);
+    setOmitIncomplete(false);
     setHistory(state);
     const source = state.entries.find(
       (entry) => entry.id === version?.id,
@@ -239,8 +262,13 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
     }
   }
   function switchProject(mode: Mode) {
-    if ((pending || active || history.entries.length || text.trim()) &&
-        !window.confirm("This will clear the current cut list and its history. Continue?")) return;
+    if (
+      (pending || active || history.entries.length || text.trim()) &&
+      !window.confirm(
+        "This will clear the current cut list and its history. Continue?",
+      )
+    )
+      return;
     open(mode);
     window.scrollTo(0, 0);
   }
@@ -264,16 +292,20 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
     start("Extracting");
     try {
       const {
-        decision,
+        decision: returnedDecision,
         requiresClarification,
         clarificationQuestions,
         ...values
       } = await call(
         "extract",
-        JSON.stringify({ text, previous: active ? data : undefined }),
+        JSON.stringify({
+          text,
+          previous: active ? data : undefined,
+          followUp: !!prompt && decision !== "ambiguous" && !!missing(data),
+        }),
       );
       const next = project.parse(values);
-      const intent = decisions.parse(decision);
+      const intent = decisions.parse(returnedDecision);
       if (
         !Array.isArray(clarificationQuestions) ||
         typeof requiresClarification !== "boolean"
@@ -281,8 +313,8 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
         throw Error("Unexpected extraction result.");
       setDemo(false);
       invalidate(voice ? "voice" : "text");
-      setDecision(intent);
-      setData(next);
+      setDecision(active && intent === "complete" ? "correction" : intent);
+      setData(active && intent === "ambiguous" ? data : next);
       setActive(true);
       setLast(text);
       setVoice(false);
@@ -305,7 +337,7 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
     setError("");
     setData(next);
     setActive(true);
-    if (decision !== "ambiguous") setDecision(undefined);
+    if (decision === "missing") setDecision(undefined);
   }
   function table(key: "requiredPieces" | "availableOffcuts") {
     const stock = key === "availableOffcuts";
@@ -561,7 +593,11 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
             {sampleMode && <span>Sample project</span>}
           </div>
           <div className="workspace-actions">
-            <button disabled={!!busy} className="new-job" onClick={() => switchProject("blank")}>
+            <button
+              disabled={!!busy}
+              className="new-job"
+              onClick={() => switchProject("blank")}
+            >
               <Plus size={16} /> Start New Project
             </button>
             <button disabled={!!busy} onClick={() => switchProject("sample")}>
@@ -592,6 +628,27 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
             {sampleMode && demo && (
               <div className="demo-actions">
                 <>
+                  {!pending && (
+                    <button
+                      disabled={!!busy}
+                      onClick={() => {
+                        invalidate("demo");
+                        setDecision("missing");
+                        setData({
+                          ...example,
+                          availableOffcuts: [
+                            { ...sampleOffcut, thicknessMm: null },
+                          ],
+                        });
+                        setLast(
+                          "Demo transcript · Four 45 × 22 and two 22 × 22 inch panels in 18 mm plywood. One old 48 × 24 inch plywood board.",
+                        );
+                        setFixture(true);
+                      }}
+                    >
+                      Try clarification demo
+                    </button>
+                  )}
                   {!data.availableOffcuts.length && (
                     <button
                       disabled={!!busy || pending}
@@ -632,34 +689,67 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
             <section className="card request">
               <div className="flex flex-wrap justify-between items-center gap-2">
                 <h2>{active ? "Update requirements" : "Describe your cuts"}</h2>
-                {sampleMode && <button
-                  className="link"
-                  disabled={!!busy}
-                  onClick={() =>
-                    draft(
-                      active && data.availableOffcuts.length
-                        ? correction
-                        : sample,
-                    )
-                  }
-                >
-                  <Sparkles size={15} />
-                  Try sample{" "}
-                  {active && data.availableOffcuts.length
-                    ? "correction"
-                    : "request"}
-                </button>}
+                {sampleMode && (
+                  <button
+                    className="link"
+                    disabled={!!busy}
+                    onClick={() =>
+                      draft(
+                        active && data.availableOffcuts.length
+                          ? correction
+                          : sample,
+                      )
+                    }
+                  >
+                    <Sparkles size={15} />
+                    Try sample{" "}
+                    {active && data.availableOffcuts.length
+                      ? "correction"
+                      : "request"}
+                  </button>
+                )}
               </div>
+              {prompt && (
+                <div className="follow-up" role="status">
+                  {fixture && <p>{last}</p>}
+                  <strong id="follow-up" lang={language === "hi" ? "hi" : "en"}>
+                    {prompt}
+                  </strong>
+                  <p>
+                    Speak or type one answer below, or edit the row directly.
+                  </p>
+                  {fixture && (
+                    <button
+                      disabled={!!busy || !!text.trim()}
+                      onClick={() => {
+                        const answer = "Woh 12 mm ka hai.";
+                        const next = applyAnswer(
+                          { text: answer, previous: data, followUp: true },
+                          { availableOffcuts: [{ index: 0, thicknessMm: 12 }] },
+                        );
+                        update(next);
+                        setDecision("correction");
+                        setLast("Demo answer · " + answer);
+                      }}
+                    >
+                      Use demo answer · 12 mm
+                    </button>
+                  )}
+                </div>
+              )}
               <textarea
+                aria-describedby={prompt ? "follow-up" : undefined}
                 maxLength={3000}
                 disabled={!!busy}
                 aria-label="Cutting request"
                 value={text}
                 onChange={(e) => draft(e.target.value)}
                 placeholder={
-                  active
-                    ? "Add a piece or correct a measurement…"
-                    : "e.g. Mujhe 18 mm plywood mein 36 by 24 inch ke 4 pieces chahiye…"
+                  prompt
+                    ? "Your answer…"
+                    : active
+                      ? "Add a piece or correct a measurement…"
+                      : "e.g. Mujhe 18 mm plywood mein 36 by 24 inch ke 4 pieces chahiye…"
                 }
               />
               <div className="request-voice">
@@ -700,6 +790,27 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
                   </>
                 )}
               </button>
+              {prompt &&
+                data.requiredPieces.length > 0 &&
+                missing(data)?.group === "availableOffcuts" && (
+                  <button
+                    disabled={!!busy || !!text.trim()}
+                    onClick={() => setOmitIncomplete(true)}
+                  >
+                    Exclude incomplete offcuts
+                  </button>
+                )}
+              {text && (
+                <button
+                  disabled={!!busy}
+                  onClick={() => {
+                    draft("");
+                    setRequestError("");
+                  }}
+                >
+                  Clear request
+                </button>
+              )}
               {requestError && (
                 <p role="alert" className="warn">
                   {requestError}
@@ -760,10 +871,10 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
                   </label>
                 </fieldset>
                 <div role="status">
-                  {questions.length ? (
+                  {questions.length && !omitIncomplete ? (
                     <p className="warn">
                       <TriangleAlert size={17} />
-                      {questions.join(" ")}
+                      {prompt || questions.join(" ")}
                     </p>
                   ) : (
                     <p className="ok">
@@ -790,7 +901,11 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
             {needsReview && (
               <button
                 className="link"
-                disabled={!!busy || !!text.trim()}
+                disabled={
+                  !!busy ||
+                  !!text.trim() ||
+                  (!omitIncomplete && !!missing(data))
+                }
                 onClick={() => setDecision(undefined)}
               >
                 Confirm reviewed sizes and quantities
@@ -801,7 +916,9 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
             )}
             {pending && (
               <div className="draft-banner" role="status">
-                Draft changes. Optimize layout to confirm and compare.
+                {needsReview
+                  ? "Review changes before planning."
+                  : "Draft changes. Optimize layout to confirm and compare."}
               </div>
             )}
             {error && (
@@ -811,7 +928,7 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
             )}
             <Planner
               settings={settings}
-              disabled={!!busy || !!text.trim() || needsReview}
+              disabled={!canPlan(data, text, busy, needsReview, omitIncomplete)}
               onChange={(s) => {
                 setSettings(s);
                 invalidate("settings");
@@ -822,15 +939,10 @@ function Editor({ sampleMode, open }: { sampleMode: boolean; open: (mode: Mode) 
           <div className="workspace-canvas" id="plan-review">
             {plan && current ? (
               <>
-                {plan.chosen.complete && (
+                {summary && (
                   <SpokenSummary
                     key={current.id + ":" + language}
-                    input={{
-                      language,
-                      sheets: plan.chosen.purchased,
-                      spend: plan.chosen.spend,
-                      savings: plan.savings,
-                    }}
+                    input={summary}
                   />
                 )}
                 <PlanReview

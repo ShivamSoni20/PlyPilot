@@ -58,3 +58,11 @@ The page keeps editable inputs separate from the last confirmed plan. A draft im
 `/api/summary` accepts bounded purchase figures and a supported language. The server builds the text from a template and calls Bulbul v4 Flash. Drafts and incomplete layouts remove the readback control. Changing the confirmed version or speech language discards the previous player. Audio stays in the tab.
 
 AI routes enforce byte limits before parsing payloads and weight local request limits by the maximum number of upstream calls. The public deployment adds Vercel Firewall rate limiting by IP on `/api/`. The app counter applies per running instance. The deployed API key is a sensitive server environment variable. See [Vercel rate limit behavior](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting).
+
+## Conversation and audio lifecycle
+
+The editor derives the next question from the current rows. A focused reply sends the previous project and a followUp flag. The server independently locates the missing field, passes its context to Prism and 105B, and validates a single value through the indexed patch merge. A general correction uses the original patch path. Ambiguous edits to existing rows retain the prior values for review. Switching projects remounts the editor and clears the conversation.
+
+Unapplied text, recording and edits hide the estimate. Required gaps block optimization. Incomplete stock may be explicitly excluded. A confirmed layout with unplaced parts has no final readback. The planner counts excluded rows separately from unused compatible boards. The browser derives counts and paise amounts from its verified layout. The server validates bounded figures and builds the same fixed text. It does not independently recompute the layout or accept arbitrary speech text.
+
+The [Sarvam speech endpoint](https://docs.sarvam.ai/api-reference-docs/text-to-speech/convert) returns base64 WAV through the server SDK. English uses en-IN, Hindi and mixed speech use hi-IN with distinct personas. Stop aborts generation or pauses playback. Replay reuses the WAV. Unmounting cancels requests, pauses playback and revokes the object URL. Language changes, edits and version changes remount or remove the player.

@@ -169,7 +169,7 @@ export function planProject(input: Project, settings: Settings) {
     baseline.spend !== null && chosen.spend !== null
       ? baseline.spend - chosen.spend
       : null;
-  return { chosen, baseline, skipped, savings };
+  return { chosen, baseline, skipped, savings, excludedRows: job.excluded.length };
 }
 export { planProject as optimize };
 export type Estimate = ReturnType<typeof planProject>;

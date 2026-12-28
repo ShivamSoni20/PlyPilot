@@ -63,25 +63,48 @@ describe("AI request boundaries", () => {
 describe("spoken purchase summary", () => {
   it("keeps free stock and an unavailable comparison distinct", () => {
     expect(
-      summaryText({ language: "en", sheets: 0, spend: 0, savings: null }),
+      summaryText({
+        language: "en",
+        offcuts: 0,
+        excluded: 0,
+        sheets: 0,
+        spend: 0,
+        savings: null,
+      }),
     ).toBe(
-      "New sheets to buy: 0. Estimated purchase cost: ₹0. Estimated spend avoided: unavailable.",
+      "New sheets to buy: 0. Compatible offcuts used: 0. Stock rows excluded: 0. Estimated purchase cost: ₹0. Savings versus new sheets only: unavailable. Check measurements and grain direction before cutting.",
     );
     expect(
       summaryText({
         language: "hi",
+        offcuts: 0,
+        excluded: 0,
         sheets: 1,
         spend: 240000,
         savings: 240000,
       }),
     ).toContain("₹2,400");
     expect(
-      summaryText({ language: "mixed", sheets: 2, spend: 480000, savings: 0 }),
+      summaryText({
+        language: "mixed",
+        offcuts: 0,
+        excluded: 0,
+        sheets: 2,
+        spend: 480000,
+        savings: 0,
+      }),
     ).toContain("₹4,800");
   });
 
   it("limits the API to structured purchase figures", () => {
-    const input = { language: "en", sheets: 2, spend: 480000, savings: 0 };
+    const input = {
+      language: "en",
+      offcuts: 0,
+      excluded: 0,
+      sheets: 2,
+      spend: 480000,
+      savings: 0,
+    };
     expect(summaryInput.safeParse(input).success).toBe(true);
     expect(
       summaryInput.safeParse({ ...input, text: "unexpected" }).success,

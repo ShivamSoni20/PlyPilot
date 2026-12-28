@@ -1,9 +1,8 @@
 @scope (.ply-workspace) {
 .spoken-summary { margin: 0 0 12px; padding: 10px 12px; background: white; border: 1px solid var(--line); border-radius: 8px; }
-.spoken-summary summary { min-height: 30px; cursor: pointer; font-weight: 650; }
-.spoken-summary summary svg { display: inline; vertical-align: middle; margin-right: 4px; }
+.follow-up { background:#edf5eb; color:#174733; padding:12px; border-radius:8px; overflow-wrap:anywhere; }
+.follow-up p { margin:6px 0; }
 .spoken-summary p { margin: 6px 0; }
-.spoken-summary audio { display: block; max-width: 100%; margin-top: 8px; }
 /* Plan review and version controls */
 .revisions {
   background: white;

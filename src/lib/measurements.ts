@@ -14,7 +14,7 @@ export const project = z.strictObject({
 });
 export type Project = z.infer<typeof project>;
 export const empty:Project = {material:null,thicknessMm:null,unit:null,requiredPieces:[],availableOffcuts:[]};
-export const request = z.strictObject({text:z.string().trim().min(1).max(3000),previous:project.optional()});
+export const request = z.strictObject({text:z.string().trim().min(1).max(3000),previous:project.optional(),followUp:z.boolean().optional()});
 export type Input = z.infer<typeof request>;
 // A thickness-only correction to existing stock must never resize the order.
 export function applyEdit(input:Input,raw:unknown){

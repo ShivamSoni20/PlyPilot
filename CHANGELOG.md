@@ -1,5 +1,11 @@
 # Changelog
 
+## Voice clarification and plan readback
+
+- Ask focused questions in English, Hindi or Hinglish and isolate replies to the requested measurement.
+- Review corrections before planning and try the labelled offline offcut demo.
+- Read verified totals, reused stock, exclusions and cutting reminders aloud with Stop and Replay.
+
 ## Final release
 
 - Print confirmed A4 purchase plans with cut lists, exclusions and labelled boards.

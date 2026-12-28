@@ -40,4 +40,10 @@ Browser checks used Playwright at 360, 390, 768 and 1440 CSS pixels. The landing
 
 ## Limits and next checkpoint
 
-History lasts until page reload or reset. Rows have no permanent identifiers, so simultaneous edits to duplicate rows can make row matching ambiguous. Layouts are heuristic estimates. The sequence replays guillotine cuts for visual review. The workshop operator decides how to cut. Checkpoint 4 can add Bulbul spoken readback and broader translation support.
+History lasts until page reload or reset. Rows have no permanent identifiers, so simultaneous edits to duplicate rows can make row matching ambiguous. Layouts are heuristic estimates. The sequence replays guillotine cuts for visual review. The workshop operator decides how to cut.
+
+## Follow-up demo and verification
+
+See the [offline clarification walkthrough](../README.md#try-a-clarification-without-a-key). Set SARVAM_API_KEY only in the server environment or .env.local and restart Next.js for live requests. The English interface offers English, Hindi and Hinglish questions and summaries. Answers address one missing field at a time.
+
+Local Chrome checks at 360, 390, 768 and 1440 px covered the demo, confirmation, draft invalidation, simulated extraction and audio errors, and reset. An uploaded synthetic correction went through live Saaras, 105B and Prism, preserving all six pieces. Bulbul returned WAV audio in all three modes. Chrome exercised Stop and Replay. A typed missing-width request and a 22-inch answer produced one sheet at ₹2,400. These checks do not assess pronunciation, a physical phone or workshop noise.

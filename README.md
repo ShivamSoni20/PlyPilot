@@ -41,6 +41,13 @@ The example uses 96 × 48 inch sheets at ₹2,400 each, a 3 mm blade cut and no 
 | Review changes | Select a part to find its row, zoom in, replay cuts and compare confirmed versions. Undo, redo or restore a version from history. |
 | Take the plan to the workshop | Generate a spoken purchase summary or use **Print / Save PDF** for an A4 cut list and board drawings. |
 
+## Try a clarification without a key
+
+1. Open **Open Sample Project** and choose **Try clarification demo**. The labelled transcript describes the wardrobe job and an old board with unknown thickness.
+2. Choose **Use demo answer · 12 mm**. Both transcript and answer are local fixtures. Check the six pieces and the warning that the old board is too thin for 18 mm plywood.
+3. Select **Confirm reviewed sizes and quantities**, then **Optimize layout**. The planner calculates two new sheets at ₹4,800. The written summary works offline.
+4. With server credentials configured, choose **Read plan aloud**, **Stop** or **Replay**. Bulbul v4 Flash uses English, Hindi or a Hindi and English bilingual voice for Hinglish. Audio requires connectivity and credits. The visual plan remains usable on failure.
+
 ## Spoken requests
 
 Choose **Start New Project** for an empty cut list, then select the speech language. The interface is in English. **Open Sample Project** loads the wardrobe example in a separate session. Switching projects clears the current list and history after confirmation.
@@ -50,6 +57,8 @@ Choose **Start New Project** for an empty cut list, then select the speech langu
 > **Hinglish** — Bhai, 45 by 22 inch ke chaar pieces chahiye aur 22 by 22 inch ke do pieces. Sab 18 mm plywood mein chahiye. Mere paas 48 by 24 inch ka 18 mm purana plywood bhi pada hai.
 >
 > **Follow-up** — Arre purana wala 18 mm nahi, 12 mm ka hai.
+
+For incomplete orders, answer the highlighted question with one value by voice or text. Choose **Update requirements** to apply it. You can also edit the row or explicitly exclude unfinished offcuts. **Clear request** removes an unapplied answer. Review changes before optimizing.
 
 After the follow-up, check that only the offcut thickness changed. All six required pieces should remain. Confirm the revised layout to refresh the estimate.
 
